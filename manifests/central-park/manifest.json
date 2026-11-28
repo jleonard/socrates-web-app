@@ -98,6 +98,11 @@
   ],
   "staging_layout": "/wonderway rag/places/_central-park/\n  _review/manifest.json, manifest.html\n  metadata.json            {\"place_id\":\"central-park-nyc\",\"place_name\":\"Central Park\"}\n  libraries.json\n  about/\n    history/   monuments/   founding-documents/\n  exhibitions/\n    seneca-village/   metadata.json (exhibition_id, lat, lng)  libraries.json  prompt.md  card.txt  card.jpg\n    strawberry-fields/ …   bethesda-terrace/ …   (25 sites)\n/wonderway rag/_library/\n  olmsted-vaux-landscape/  19th-century-new-york/  nyc-birds-and-wildlife/  public-sculpture-nyc/  beatles-and-john-lennon/\n\nTo go live: rename _central-park → central-park, then move the new topics into library.",
   "decisions": [
+    {
+      "date": "2026-11-28",
+      "topic": "Gates guide",
+      "decision": "Added a compiled guide to the park's gates (manifests/central-park/gates-guide.md, staged at about/_gates/): names, locations and the 1862 naming rationale, from the 1861 annual report, Cook 1869, Wikipedia street articles (CC BY-SA) and Wikidata. Miners' Gate location conflicts (Wikipedia: East 86th; Wikidata coordinates: near East 79th) and is stated as such. NYC Parks gate pages are copyrighted: outreach only."
+    },
     {"date": "2026-11-27", "topic": "Venue structure", "decision": "Central Park is the venue (one Strapi Place); its 25 sites are Dropbox-defined exhibitions, as at the Frick."},
     {"date": "2026-11-27", "topic": "Site list", "decision": "The 25 proposed sites are approved."},
     {"date": "2026-11-27", "topic": "Central Park Zoo", "decision": "Out of scope here; a separate venue later (Wildlife Conservation Society)."},
