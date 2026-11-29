@@ -80,6 +80,7 @@ const ParentComponent: React.FC = () => {
     elevenLabsId,
     startLanguage,
     firstMessageAllowed,
+    voiceId,
     shouldPlayGreeting,
     sessionId,
     user,
@@ -391,6 +392,7 @@ const ParentComponent: React.FC = () => {
         place: activePlace,
         start_language: startLanguage ?? null,
         first_message: firstMessage ?? null,
+        voice_id: voiceId,
       });
       // returns right away; connection, failure and the rest arrive through
       // the callbacks above (onConnect / onError / onDisconnect)
@@ -407,12 +409,16 @@ const ParentComponent: React.FC = () => {
         },
         // venue's language (from the loader) as the first guess; the agent
         // switches to whatever language the visitor actually speaks
-        ...((startLanguage || firstMessage) && {
+        // and the venue's own voice, if it has one (PLACE_VOICES)
+        ...((startLanguage || firstMessage || voiceId) && {
           overrides: {
-            agent: {
-              ...(startLanguage && { language: startLanguage }),
-              ...(firstMessage && { firstMessage }),
-            },
+            ...((startLanguage || firstMessage) && {
+              agent: {
+                ...(startLanguage && { language: startLanguage }),
+                ...(firstMessage && { firstMessage }),
+              },
+            }),
+            ...(voiceId && { tts: { voiceId } }),
           },
         }),
       });
@@ -441,6 +447,7 @@ const ParentComponent: React.FC = () => {
     elevenLabsId,
     startLanguage,
     firstMessageAllowed,
+    voiceId,
     playError,
   ]);
 

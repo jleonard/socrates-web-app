@@ -68,6 +68,22 @@ export function allowsFirstMessage(agentId: string): boolean {
   return FIRST_MESSAGE_AGENTS.has(agentId);
 }
 
+/**
+ * Agents whose security settings allow overriding the voice
+ * (`overrides.tts.voiceId`), used for venues with a voice in PLACE_VOICES
+ * (voices.server.ts). Sending it to an agent that doesn't allow it fails the
+ * session, so other agents keep their own voice.
+ */
+const VOICE_OVERRIDE_AGENTS: ReadonlySet<string> = new Set([
+  // wonderway - prod b: needs Security > Overrides > Voice turned on
+  "agent_0201m4yd6fh9f02t9r3dhmmwgq85",
+]);
+
+/** Whether the app may send this agent a voice override on start. */
+export function allowsVoiceOverride(agentId: string): boolean {
+  return VOICE_OVERRIDE_AGENTS.has(agentId);
+}
+
 /** Session key holding the chosen agent name. */
 const SESSION_KEY = "agent";
 

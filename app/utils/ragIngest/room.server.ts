@@ -189,7 +189,12 @@ export async function applyRoomFile(
         return null;
       }
       // unchanged text is a no-op inside processGreeting (fingerprint key)
-      await processGreeting(text(), exhibitionId, await placeLanguage(file.placeId));
+      await processGreeting(
+        text(),
+        exhibitionId,
+        await placeLanguage(file.placeId),
+        file.placeId,
+      );
       return null;
 
     case "card_text":

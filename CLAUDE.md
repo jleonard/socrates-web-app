@@ -61,6 +61,7 @@ The ElevenLabs agent calls a webhook as a tool (plain-text response; the agent's
 - **UI language** (`lng` cookie, `en`/`es`) only drives UI strings and the greeting mp3. It is not sent to ElevenLabs and can differ from the spoken language.
 - **Content language** is per venue: the Strapi Place `language` field (exhibitions and other models inherit their place's; unset = `en`). The Strapi webhook stores it as `language:<place_id>` in Redis and tags chunks with it; the guide writes its search query in it so retrieval matches the content. Every Pinecone chunk has `language` (Dropbox: from `metadata.json`, default `en`).
 - **Greetings** are written in the place's language; other locales' mp3s are LLM-translated (`utils/ragIngest/greeting.server.ts`).
+- **Venue voices** (optional): `PLACE_VOICES` in `utils/elevenlabs/voices.server.ts` (place_id → voice id; rooms inherit) sets the live agent's voice (`overrides.tts.voiceId`, only for agents in `VOICE_OVERRIDE_AGENTS`, which need Security > Overrides > Voice on) and the venue's English greeting mp3. Unlisted venues keep the agent's voices and `ttsLanguages`. The voice is part of the greeting fingerprint, so re-save a greeting after adding one.
 
 ## Content, metadata and ingest
 

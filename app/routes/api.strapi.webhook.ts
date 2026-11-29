@@ -156,6 +156,8 @@ async function handlePublish(model: string, entry: Record<string, any>) {
         fullEntry.greeting,
         fullEntry[`${model}_id`],
         contentLanguage(model, fullEntry),
+        // the venue, for its voice (PLACE_VOICES)
+        model === "place" ? fullEntry.place_id : fullEntry.place?.place_id,
       );
       console.log("greeing processed");
     } catch (err) {

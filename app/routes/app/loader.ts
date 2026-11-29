@@ -11,8 +11,10 @@ import { hasBeenGreeted } from "~/server/greeting.server";
 import {
   resolveAgentId,
   allowsFirstMessage,
+  allowsVoiceOverride,
   startLanguageFor,
 } from "~/utils/elevenlabs/agents.server";
+import { getPlaceVoice } from "~/utils/elevenlabs/voices.server";
 import { MIT_PLACE, normalizePlace } from "~/utils/places";
 import { getSupabaseServerClient } from "~/utils/supabase.server";
 
@@ -159,9 +161,14 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 
   // the conversation starts in the venue's content language (e.g. Spanish at
   // Parque); the agent's language detection takes over once the visitor speaks
-  const [placeLanguage, greeted] = await Promise.all([
+  // venues with their own voice (PLACE_VOICES) get it, if the agent allows
+  // the override
+  const [placeLanguage, greeted, placeVoice] = await Promise.all([
     getPlaceLanguage(session.get("place")),
     hasBeenGreeted(user.id, session.get("place")),
+    allowsVoiceOverride(agentId)
+      ? getPlaceVoice(session.get("place"))
+      : undefined,
   ]);
   const startLanguage = startLanguageFor(agentId, placeLanguage);
 
@@ -177,6 +184,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
       elevenLabsId: agentId,
       startLanguage,
       firstMessageAllowed: allowsFirstMessage(agentId),
+      voiceId: placeVoice ?? null,
       // greeted per place (Redis), so a new venue greets the visitor again
       shouldPlayGreeting: !greeted,
       place: session.get("place"),
