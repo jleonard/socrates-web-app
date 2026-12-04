@@ -37,6 +37,13 @@ export async function correctPronunciations(
         if (!aliasToEntry.has(key)) aliasToEntry.set(key, entry);
       }
     });
+    // Canonical spellings match themselves, so an alias that is part of its
+    // own entry ("shanti" -> "Shanti Celeste") can't fire inside an already
+    // correct name: the longer entry wins and maps to itself.
+    for (const entry of new Set(aliasToEntry.values())) {
+      const key = entry.toLowerCase();
+      if (!aliasToEntry.has(key)) aliasToEntry.set(key, entry);
+    }
     if (aliasToEntry.size === 0) return null;
 
     // Longest alias first, so multi-word aliases win over the shorter
