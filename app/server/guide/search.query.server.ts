@@ -29,7 +29,7 @@ function languageName(code: string): string {
 const system = (contentLanguage: string) => {
   const name = languageName(contentLanguage);
   return `You turn a museum visitor's spoken question into a search query.
-Return JSON only: {"search_query": string}
+Return JSON only: {"search_query": string, "visitor_language": string}
 
 Rules:
 - Always write search_query in ${name}, the language of the museum's content, whatever language the visitor used. Translate it if needed; never return it in another language.
@@ -43,7 +43,9 @@ Rules:
 - Keep references to where they are ("this hall", "here", "what am I looking at", "these skeletons"). Don't turn "Which hall is this?" into a general question like "Which hall has elephants?".
 - Resolve pronouns and follow-ups ("it", "him", "and how old is it?") using the recent conversation.
 - You may also get the visitor's exact words, from speech-to-text. The question is the voice agent's version of them and usually the clearer one. But if the exact words name something the question dropped or changed (often a misheard name the agent guessed at), search for what the visitor said.
-- Do not answer the question.`;
+- Do not answer the question.
+
+visitor_language: the ISO 639-1 code (e.g. "en", "es") of the language the visitor spoke in their latest message: their exact words if given, else the question. Judge by the sentence, not by names or titles in it ("¿Quién es Michael Bibi?" is "es"). Ignore the language of the recent conversation.`;
 };
 
 export interface SearchQueryResult {
@@ -51,6 +53,11 @@ export interface SearchQueryResult {
   searchQuery: string;
   /** True when the rewrite failed and searchQuery is the visitor's query unchanged. */
   fallback: boolean;
+  /**
+   * ISO 639-1 language the visitor actually spoke in this message, judged
+   * from their words; null if the model gave none (or on fallback).
+   */
+  visitorLanguage: string | null;
 }
 
 /**
@@ -69,7 +76,11 @@ export async function buildSearchQuery(
   /** ISO 639-1 language of the venue's content (getContentLanguage). */
   contentLanguage: string = "en",
 ): Promise<SearchQueryResult> {
-  const fallback: SearchQueryResult = { searchQuery: query, fallback: true };
+  const fallback: SearchQueryResult = {
+    searchQuery: query,
+    fallback: true,
+    visitorLanguage: null,
+  };
 
   // History goes in as quoted context, not as chat turns, so the model
   // treats it as background instead of continuing the conversation.
@@ -97,7 +108,7 @@ export async function buildSearchQuery(
           { role: "user", content: userContent },
         ],
         response_format: { type: "json_object" },
-        max_tokens: 100,
+        max_tokens: 120,
         temperature: 0,
       },
       { timeout: TIMEOUT_MS, maxRetries: 0 },
@@ -107,7 +118,15 @@ export async function buildSearchQuery(
     const searchQuery =
       typeof parsed.search_query === "string" ? parsed.search_query.trim() : "";
 
-    return searchQuery ? { searchQuery, fallback: false } : fallback;
+    const lang =
+      typeof parsed.visitor_language === "string"
+        ? parsed.visitor_language.trim().toLowerCase()
+        : "";
+    const visitorLanguage = /^[a-z]{2}$/.test(lang) ? lang : null;
+
+    return searchQuery
+      ? { searchQuery, fallback: false, visitorLanguage }
+      : fallback;
   } catch (err) {
     console.error("[guide] buildSearchQuery failed", err);
     return fallback;

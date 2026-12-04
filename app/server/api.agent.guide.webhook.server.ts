@@ -10,6 +10,7 @@ import {
 import { endsWithQuestion, followUpAllowed } from "./guide/followup.server";
 import { saveTurn } from "./guide/save.turn.server";
 import { getChatHistory } from "./guide/chat.history.server";
+import { chooseAnswerLanguage } from "./guide/visitor.language";
 import { getLocationLibraries } from "./guide/library.server";
 import { resolveLocation } from "./guide/location.server";
 import { buildAnswerPrompt, type AnswerPrompt } from "./guide/prompt.server";
@@ -216,8 +217,11 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
     );
     loggingDetails.content_language = contentLanguage;
     const searchStartMs = Date.now();
-    const { searchQuery, fallback: searchQueryFallback } =
-      await buildSearchQuery(
+    const {
+      searchQuery,
+      fallback: searchQueryFallback,
+      visitorLanguage,
+    } = await buildSearchQuery(
         visitorQuery,
         chatHistory,
         heardWords,
@@ -226,6 +230,24 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
     loggingDetails.query.search = searchQuery;
     loggingDetails.query.search_fallback = searchQueryFallback;
     loggingDetails.timing.search_query_ms = Date.now() - searchStartMs;
+
+    // the agent's `language` arg can be wrong; trust the visitor's own words
+    // when they clearly say otherwise (see visitor.language.ts)
+    const { language: answerLanguage, overridden: languageOverridden } =
+      chooseAnswerLanguage({
+        agent: language,
+        detected: visitorLanguage,
+        words: heardWords ?? visitorQuery,
+      });
+    loggingDetails.language_detected = visitorLanguage;
+    loggingDetails.language_used = answerLanguage;
+    if (languageOverridden) {
+      console.log("[guide] language overridden", {
+        conversation_id,
+        agent: language,
+        detected: visitorLanguage,
+      });
+    }
 
     console.log("[guide] search query", {
       conversation_id,
@@ -258,7 +280,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
             lookupGuideCache({
               searchQuery,
               location: locationContext,
-              language,
+              language: answerLanguage,
             }),
           )
         : null;
@@ -350,7 +372,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
     const answerPrompt = buildAnswerPrompt({
       visitorQuery,
       visitorWords: heardWords,
-      language,
+      language: answerLanguage,
       history: chatHistory,
       chunks: retrieval.chunks,
       venueContext,
@@ -387,7 +409,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
         // cache entry.
         void maybeStoreGuideCache({
           searchQuery,
-          language,
+          language: answerLanguage,
           answer: reply,
           location: locationContext,
           version: cache?.version ?? null,

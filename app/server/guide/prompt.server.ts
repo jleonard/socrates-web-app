@@ -144,9 +144,10 @@ You can't see it. When they describe something and ask what it is:
  */
 
 /** When retrieval found nothing relevant. */
-const NO_SOURCES_INSTRUCTION = `No retrieved content matched this question. (Any exhibition overview in the SOURCES still applies.)
-If the question is about this venue or a specific object here and the SOURCES don't answer it, say you don't have that information here; if it helps, mention what you can talk about instead.
-Otherwise, answer from your own knowledge within the rules above. Your reply must begin by saying briefly, in your own words, that this isn't covered here (for example "That's not something this hall covers, but…").`;
+const NO_SOURCES_INSTRUCTION = `No retrieved content matched this question, but any exhibition overview in the SOURCES still applies. Take the first case that fits:
+- The overview answers it (for example what the exhibition is about, what's on show, or where to start): answer from it, with no framing. Don't say it isn't covered.
+- It asks for a fact about this venue itself or a specific object here (its history, displays, events, numbers) and the SOURCES don't answer it: say you don't have that information here; if it helps, mention what you can talk about instead.
+- Anything else, such as a well-known person, artist, group or topic that isn't in the SOURCES: answer from your own knowledge within the rules above. Your reply must begin by saying briefly, in your own words, that this isn't covered here (for example "That's not something this hall covers, but…").`;
 
 /** When retrieval returned chunks: they may still not answer the question. */
 const GROUNDED_INSTRUCTION = `Before answering, check whether the SOURCES actually answer this question, not just mention the same subject.
