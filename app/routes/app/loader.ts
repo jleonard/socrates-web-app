@@ -65,13 +65,13 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 
   // if there's no user, check if the promo allows guest access before redirecting
   if (!user && promo) {
-    const { data: promoDeets, error: promoDeetsError } = await getPromo(
+    const { data: promoDeets } = await getPromo(
       promo,
       supabase,
     );
 
     if (promoDeets?.allow_guest) {
-      const { user: guestUser, error: guestError } = await signInGuest(
+      const { user: guestUser } = await signInGuest(
         supabase,
         session,
       );
@@ -92,11 +92,12 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     });
   }
 
-  // Upsert profile data on every load
-  let profileUpsert: UserProfileInsert = {
+  // Upsert profile data on every load. `role` isn't part of the upsert: it
+  // used to be, and every visit reset admins to "user" (locking them out of
+  // tower and /preview). It's set below instead, never over "admin".
+  const profileUpsert: UserProfileInsert = {
     user_id: user.id,
     email: user.email,
-    role: user.is_anonymous ? "guest" : "user",
   };
 
   // corner case for mit. hele doesn't want MIT guests to go through FTUE
@@ -104,7 +105,20 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     profileUpsert.has_onboarded = true;
   }
 
-  const { data: profile, error } = await upsertUserProfile(profileUpsert);
+  const upserted = await upsertUserProfile(profileUpsert);
+  const { error } = upserted;
+  let profile = upserted.data;
+
+  // new profiles (and any with a stale role) get guest/user; admins keep
+  // theirs. Only writes when the role actually changes, so a normal load
+  // stays one query.
+  const role = user.is_anonymous ? "guest" : "user";
+  if (profile && profile.role !== "admin" && profile.role !== role) {
+    // a failed role write keeps the profile we already have (it's logged
+    // to Sentry inside upsertUserProfile), so the visitor isn't bounced
+    const roleUpdate = await upsertUserProfile({ user_id: user.id, role });
+    if (roleUpdate.data) profile = roleUpdate.data;
+  }
 
   // A real account signed in after being a guest in this browser: move the
   // guest's history and access over, then delete the guest. Never for a guest
@@ -118,7 +132,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   }
 
   // set the promo for the user
-  const { data: promoRecord, error: promoError } = await setUserPromo(
+  const { data: promoRecord } = await setUserPromo(
     user.id,
     session.get("promo"),
     supabase,

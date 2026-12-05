@@ -45,12 +45,9 @@ import { useSoundEffects } from "~/hooks/useSoundEffects";
 import { useSpeechStats } from "~/hooks/useSpeechStats";
 import { trackEvent } from "~/utils/googleAnalytics";
 
-import { AvatarConnection, AvatarMode } from "types/avatar";
+import { AvatarConnection } from "types/avatar";
 
-import { Stopwatch } from "components/Stopwatch/Stopwatch";
-import { UserPen } from "lucide-react";
 import {
-  Coords,
   getFreshLocation,
   rememberLocation,
   requestInitialLocation,
@@ -179,7 +176,7 @@ const ParentComponent: React.FC = () => {
     if (place) setActivePlace(place);
   }, [place]);
 
-  let activePlace = usePlaceStore((state) => state.activePlace);
+  const activePlace = usePlaceStore((state) => state.activePlace);
 
   // audio cues: connect, disconnect, error, and a loop while the agent works on a reply
   const sounds = useSoundEffects();

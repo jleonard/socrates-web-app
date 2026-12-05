@@ -15,7 +15,7 @@ export async function action({ request }: ActionFunctionArgs) {
    * set the expiration for the user's access record
    */
   if (intent === "set-expiration" && accessId) {
-    const { data, error } = await setAccessExpiration(
+    const { error } = await setAccessExpiration(
       String(accessId),
       request,
     );
