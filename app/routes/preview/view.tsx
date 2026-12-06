@@ -35,6 +35,9 @@ import {
   waitForQuiet,
   setAudioSessionType,
   MIC_RELEASE_MS,
+  holdMic,
+  releaseMic,
+  micState,
   type ClipLanguage,
 } from "./clip.spike";
 
@@ -274,6 +277,9 @@ const ParentComponent: React.FC = () => {
   } | null>(null);
   // one <audio> for clips, unlocked on the visitor's first tap (iOS)
   const clipAudioRef = useRef<HTMLAudioElement | null>(null);
+  // our own mic stream, open from just before the session ends until the
+  // resumed session has the mic, so iOS doesn't ask again
+  const micHoldRef = useRef<MediaStream | null>(null);
   const [clip, setClip] = useState<{
     title: string;
     language: ClipLanguage;
@@ -307,6 +313,9 @@ const ParentComponent: React.FC = () => {
         const waitTimedOut = await waitForQuiet(
           () => conversationRef.current?.isSpeaking ?? false,
         );
+        // while the session still has the mic, so this doesn't prompt
+        releaseMic(micHoldRef.current);
+        micHoldRef.current = await holdMic();
         clipRef.current = {
           title: SPIKE_CLIP.title[language],
           language,
@@ -361,7 +370,11 @@ const ParentComponent: React.FC = () => {
           clip_id: SPIKE_CLIP.clip_id,
           // clip end -> agent connected
           resume_connect_ms: Date.now() - resumed.endedAt,
+          mic_hold: micState(micHoldRef.current),
         });
+        // the session has the mic now
+        releaseMic(micHoldRef.current);
+        micHoldRef.current = null;
         // the new session's LLM starts empty: tell it what just happened
         // (adds context without making the agent reply)
         conversationRef.current?.sendContextualUpdate(
@@ -482,6 +495,8 @@ const ParentComponent: React.FC = () => {
       if (connectedAtRef.current === null) {
         if (resumeRef.current) {
           step("clip resume failed", { error }, "warning");
+          releaseMic(micHoldRef.current);
+          micHoldRef.current = null;
           // a manual retry starts a normal conversation
           resumeRef.current = null;
         }
@@ -616,6 +631,8 @@ const ParentComponent: React.FC = () => {
       result,
       listened_s: listenedS,
       duration_s: audio?.duration ? Math.round(audio.duration) : null,
+      // the held mic, before the audio session goes back to "auto"
+      mic_hold: micState(micHoldRef.current),
     });
     logAppEventFromClient({
       event_type: "clip_played",
@@ -635,7 +652,7 @@ const ParentComponent: React.FC = () => {
     setClip(null);
     setCircleMode("idle");
     setButtonMode("disconnected");
-    // capture fails under "playback"
+    // capture fails under "playback"; the held mic resumes
     setAudioSessionType("auto");
     connectStartRef.current = Date.now();
     void startConversationRef.current?.({
@@ -685,6 +702,10 @@ const ParentComponent: React.FC = () => {
       disconnect_to_play_ms: playing.disconnectedAt
         ? playing.startedAt - playing.disconnectedAt
         : null,
+      mic_hold: micState(micHoldRef.current),
+      audio_session:
+        (navigator as Navigator & { audioSession?: { type: string } })
+          .audioSession?.type ?? "unsupported",
     });
   };
   playClipAudioRef.current = playClipAudio;
