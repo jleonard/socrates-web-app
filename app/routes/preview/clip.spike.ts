@@ -117,12 +117,17 @@ export const MIC_RELEASE_MS = 300;
  * mic again when capture restarts after it has been fully off, so the app
  * opens this while the ElevenLabs session still has the mic (no prompt),
  * keeps it through the clip, and closes it once the resumed session has the
- * mic. During the clip the audio session is "playback", which interrupts
- * (mutes) it instead of ending it. Null if the browser refused.
+ * mic. A live track keeps iOS in voice-call mode (quiet clip) even with the
+ * audio session set to "playback", so the track is disabled. Null if the
+ * browser refused.
  */
 export async function holdMic(): Promise<MediaStream | null> {
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // disabled, not stopped: Safari turns the mic hardware off (so iOS can
+    // leave the quiet voice-call mode) but the page still holds the mic
+    stream.getAudioTracks().forEach((track) => (track.enabled = false));
+    return stream;
   } catch {
     return null;
   }
@@ -132,10 +137,12 @@ export function releaseMic(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop());
 }
 
-/** For the logs: "none", "ended", "live" or "live-muted". */
+/** For the logs: "none", "ended", or "live" plus "-disabled" / "-muted". */
 export function micState(stream: MediaStream | null): string {
   const track = stream?.getAudioTracks()[0];
   if (!track) return "none";
   if (track.readyState === "ended") return "ended";
-  return track.muted ? "live-muted" : "live";
+  return (
+    "live" + (track.enabled ? "" : "-disabled") + (track.muted ? "-muted" : "")
+  );
 }
