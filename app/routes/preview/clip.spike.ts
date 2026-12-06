@@ -27,6 +27,7 @@ export const SPIKE_CLIP = {
     es: "¿Tienes alguna pregunta sobre la historia?",
   },
   stop: { en: "Stop", es: "Detener" },
+  play: { en: "Play", es: "Reproducir" },
 } as const;
 
 /** The tool's `language` argument (ISO 639-1); anything else is English. */
@@ -92,3 +93,21 @@ export function silentWavUrl(): string {
   for (let i = 0; i < samples; i++) view.setUint8(44 + i, 128); // 8-bit silence
   return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
 }
+
+/**
+ * iOS 17+ Safari: what the page's audio is for. "playback" while the clip
+ * plays (media volume, loudspeaker), "auto" again before the mic is needed:
+ * capture fails under "playback". Other browsers: no-op.
+ */
+export function setAudioSessionType(type: "playback" | "auto") {
+  const session = (navigator as Navigator & { audioSession?: { type: string } })
+    .audioSession;
+  if (session) session.type = type;
+}
+
+/**
+ * How long after the session ends the clip starts, so the mic is released
+ * first: Safari keeps an element that starts while the mic is open in the
+ * voice-call route (earpiece, call volume) for its whole playback.
+ */
+export const MIC_RELEASE_MS = 300;

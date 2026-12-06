@@ -33,6 +33,8 @@ import {
   silentWavUrl,
   clipLanguage,
   waitForQuiet,
+  setAudioSessionType,
+  MIC_RELEASE_MS,
   type ClipLanguage,
 } from "./clip.spike";
 
@@ -244,8 +246,10 @@ const ParentComponent: React.FC = () => {
 
   /*
    * Clip spike (docs/plans/recorded-clips.md, phase 0). While a clip plays
-   * there is no ElevenLabs session: play_clip starts the mp3, then ends the
-   * session; when the clip ends (or is stopped) a new session starts with
+   * there is no ElevenLabs session: play_clip ends the session, and the mp3
+   * starts once the mic is released (an element started during the call
+   * stays on the quiet voice-call route on iOS); when the clip ends (or is
+   * stopped) a new session starts with
    * the same conversation_id. These refs let the SDK callbacks tell that
    * handoff apart from the visitor hanging up and calling back.
    */
@@ -255,7 +259,10 @@ const ParentComponent: React.FC = () => {
   const clipRef = useRef<{
     title: string;
     language: ClipLanguage;
-    startedAt: number;
+    waitTimedOut: boolean;
+    disconnectedAt: number | null;
+    // null until the mp3 actually starts
+    startedAt: number | null;
   } | null>(null);
   // the clip that just ended, until the resumed session connects
   const resumeRef = useRef<{
@@ -270,10 +277,13 @@ const ParentComponent: React.FC = () => {
   const [clip, setClip] = useState<{
     title: string;
     language: ClipLanguage;
+    // the browser refused to start it without a tap: show a Play button
+    needsTap: boolean;
   } | null>(null);
   // the latest startConversation / endClip, for handlers created earlier
   const startConversationRef = useRef<(resume?: ClipResume) => Promise<void>>();
   const endClipRef = useRef<(result: "finished" | "stopped") => void>();
+  const playClipAudioRef = useRef<(source: "auto" | "tap") => Promise<void>>();
 
   const conversation = useConversation({
     clientTools: {
@@ -287,52 +297,33 @@ const ParentComponent: React.FC = () => {
           language_arg: params.language ?? null,
           conversation_id: conversationIdRef.current,
         });
-        // let the agent finish its "Here it is" before the session ends
+        const audio = clipAudioRef.current ?? new Audio();
+        clipAudioRef.current = audio;
+        // start downloading while the agent finishes its "Here it is"
+        audio.src = SPIKE_CLIP.url[language];
+        audio.preload = "auto";
+        audio.load();
+        audio.onended = () => endClipRef.current?.("finished");
         const waitTimedOut = await waitForQuiet(
           () => conversationRef.current?.isSpeaking ?? false,
         );
-        const audio = clipAudioRef.current ?? new Audio();
-        clipAudioRef.current = audio;
-        audio.src = SPIKE_CLIP.url[language];
-        audio.onended = () => endClipRef.current?.("finished");
         clipRef.current = {
           title: SPIKE_CLIP.title[language],
           language,
-          startedAt: Date.now(),
+          waitTimedOut,
+          disconnectedAt: null,
+          startedAt: null,
         };
-        // start the clip BEFORE ending the session, while audio is allowed
-        try {
-          await audio.play();
-        } catch (error) {
-          clipRef.current = null;
-          audio.onended = null;
-          step(
-            "clip play failed",
-            {
-              error:
-                error instanceof Error
-                  ? `${error.name}: ${error.message}`
-                  : String(error),
-            },
-            "warning",
-          );
-          // the session is still open; a non-blocking tool's return value
-          // never reaches the agent, so tell it this way
-          conversationRef.current?.sendContextualUpdate(
-            "The recorded clip could not be played. If the visitor asks, apologize briefly and tell them about it yourself.",
-          );
-          return;
-        }
-        step("clip started", {
-          clip_id: SPIKE_CLIP.clip_id,
+        setClip({
+          title: SPIKE_CLIP.title[language],
           language,
-          wait_timed_out: waitTimedOut,
+          needsTap: false,
         });
-        setClip({ title: SPIKE_CLIP.title[language], language });
         clearTimeout(listeningTimerRef.current);
         setCircleMode("speaking");
         setButtonMode("speaking");
-        // no minutes, no concurrency slot while the clip plays
+        // end first (no minutes, no concurrency slot); the clip starts in
+        // onDisconnect once the mic is released
         conversationRef.current?.endSession();
       },
     },
@@ -417,7 +408,14 @@ const ParentComponent: React.FC = () => {
       conversationIdRef.current = null;
       clearTimeout(listeningTimerRef.current);
       setConversationTag(null);
-      if (forClip) return;
+      if (forClip) {
+        if (clipRef.current) clipRef.current.disconnectedAt = Date.now();
+        setTimeout(
+          () => void playClipAudioRef.current?.("auto"),
+          MIC_RELEASE_MS,
+        );
+        return;
+      }
       setCircleMode("idle");
       setButtonMode("disconnected");
     },
@@ -610,7 +608,9 @@ const ParentComponent: React.FC = () => {
       audio.onended = null;
       audio.pause();
     }
-    const listenedS = Math.round((Date.now() - playing.startedAt) / 1000);
+    const listenedS = playing.startedAt
+      ? Math.round((Date.now() - playing.startedAt) / 1000)
+      : 0;
     step("clip ended", {
       clip_id: SPIKE_CLIP.clip_id,
       result,
@@ -635,6 +635,8 @@ const ParentComponent: React.FC = () => {
     setClip(null);
     setCircleMode("idle");
     setButtonMode("disconnected");
+    // capture fails under "playback"
+    setAudioSessionType("auto");
     connectStartRef.current = Date.now();
     void startConversationRef.current?.({
       conversationId: appConversationIdRef.current ?? undefined,
@@ -643,6 +645,49 @@ const ParentComponent: React.FC = () => {
     });
   };
   endClipRef.current = endClip;
+
+  /**
+   * Clip spike: start the mp3, after the session has ended ("auto") or from
+   * the card's Play button when the browser refused that ("tap").
+   */
+  const playClipAudio = async (source: "auto" | "tap") => {
+    const playing = clipRef.current;
+    const audio = clipAudioRef.current;
+    if (!playing || !audio || playing.startedAt) return;
+    // media route and volume (iOS 17+), not the voice-call one
+    setAudioSessionType("playback");
+    try {
+      await audio.play();
+    } catch (error) {
+      step(
+        "clip play failed",
+        {
+          source,
+          error:
+            error instanceof Error
+              ? `${error.name}: ${error.message}`
+              : String(error),
+        },
+        "warning",
+      );
+      // a tap may start audio: the card shows a Play button
+      setClip((c) => c && { ...c, needsTap: true });
+      return;
+    }
+    playing.startedAt = Date.now();
+    setClip((c) => c && { ...c, needsTap: false });
+    step("clip started", {
+      clip_id: SPIKE_CLIP.clip_id,
+      language: playing.language,
+      source,
+      wait_timed_out: playing.waitTimedOut,
+      // session ended -> clip audible
+      disconnect_to_play_ms: playing.disconnectedAt
+        ? playing.startedAt - playing.disconnectedAt
+        : null,
+    });
+  };
+  playClipAudioRef.current = playClipAudio;
 
   /** Inside the visitor's tap: lets the clip <audio> play later (iOS). */
   const unlockClipAudio = () => {
@@ -962,6 +1007,9 @@ const ParentComponent: React.FC = () => {
         <ClipPlayer
           title={clip.title}
           stopLabel={SPIKE_CLIP.stop[clip.language]}
+          playLabel={SPIKE_CLIP.play[clip.language]}
+          needsTap={clip.needsTap}
+          onPlay={() => void playClipAudio("tap")}
           audio={clipAudioRef.current}
           onStop={() => {
             step("clip stop pressed", { source: "clip_player" });

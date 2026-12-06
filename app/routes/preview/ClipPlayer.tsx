@@ -3,17 +3,24 @@ import { useEffect, useState } from "react";
 /**
  * Clip spike: what the visitor sees while a recorded clip plays and no
  * ElevenLabs session is open. Title, progress and a stop button; the main
- * button also stops it (handled in the view).
+ * button also stops it (handled in the view). If the browser refused to
+ * start the clip on its own, a Play button starts it with a tap.
  */
 export function ClipPlayer({
   title,
   stopLabel,
+  playLabel,
+  needsTap,
   audio,
+  onPlay,
   onStop,
 }: {
   title: string;
   stopLabel: string;
+  playLabel: string;
+  needsTap: boolean;
   audio: HTMLAudioElement | null;
+  onPlay: () => void;
   onStop: () => void;
 }) {
   const [progress, setProgress] = useState(0);
@@ -41,13 +48,24 @@ export function ClipPlayer({
           style={{ width: `${progress * 100}%` }}
         />
       </div>
-      <button
-        type="button"
-        onClick={onStop}
-        className="self-center rounded-full border border-black/20 px-5 py-1.5 text-sm font-bold"
-      >
-        {stopLabel}
-      </button>
+      <div className="flex justify-center gap-2">
+        {needsTap && (
+          <button
+            type="button"
+            onClick={onPlay}
+            className="rounded-full bg-black text-white px-5 py-1.5 text-sm font-bold"
+          >
+            {playLabel}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onStop}
+          className="rounded-full border border-black/20 px-5 py-1.5 text-sm font-bold"
+        >
+          {stopLabel}
+        </button>
+      </div>
     </div>
   );
 }
