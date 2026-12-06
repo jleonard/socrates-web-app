@@ -66,68 +66,113 @@ export function waitForQuiet(
 }
 
 /**
- * A blob URL for 0.1 s of silence (WAV). Played on the visitor's tap of the
- * main button so the clip's <audio> element is "unlocked": iOS Safari only
- * lets an element play without a tap once it has played after one.
+ * How much louder the clip plays than the mp3 (3 = about +9.5 dB). The page
+ * holds the mic during the clip (no second mic prompt on iOS), which keeps
+ * iOS in voice-call mode, and that mode plays anything that isn't the call
+ * much quieter. A limiter after the gain keeps peaks from distorting.
+ * `?clipgain=` on /preview overrides it while we tune.
  */
-export function silentWavUrl(): string {
-  const sampleRate = 8000;
-  const samples = sampleRate / 10;
-  const buffer = new ArrayBuffer(44 + samples);
-  const view = new DataView(buffer);
-  const write = (offset: number, text: string) =>
-    [...text].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
-  write(0, "RIFF");
-  view.setUint32(4, 36 + samples, true);
-  write(8, "WAVE");
-  write(12, "fmt ");
-  view.setUint32(16, 16, true); // fmt chunk size
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate, true); // byte rate (8-bit mono)
-  view.setUint16(32, 1, true); // block align
-  view.setUint16(34, 8, true); // bits per sample
-  write(36, "data");
-  view.setUint32(40, samples, true);
-  for (let i = 0; i < samples; i++) view.setUint8(44 + i, 128); // 8-bit silence
-  return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+export const CLIP_GAIN = 3;
+
+/**
+ * Inside the visitor's tap: an AudioContext that is allowed to play later
+ * without one (iOS needs a tap to start it, then a sound played on it).
+ */
+export function unlockAudioContext(ctx: AudioContext | null): AudioContext {
+  const context = ctx ?? new AudioContext();
+  void context.resume();
+  const blip = context.createBufferSource();
+  blip.buffer = context.createBuffer(1, 1, context.sampleRate);
+  blip.connect(context.destination);
+  blip.start();
+  return context;
 }
 
 /**
- * iOS 17+ Safari: what the page's audio is for. "playback" while the clip
- * plays (media volume, loudspeaker), "auto" again before the mic is needed:
- * capture fails under "playback". Other browsers: no-op.
+ * Plays a clip through Web Audio (gain + limiter), not an <audio> element:
+ * only Web Audio can make it louder. The mp3 must be readable by the page
+ * (same origin, or CloudFront sending Access-Control-Allow-Origin), else the
+ * fetch fails.
  */
-export function setAudioSessionType(type: "playback" | "auto") {
-  const session = (navigator as Navigator & { audioSession?: { type: string } })
-    .audioSession;
-  if (session) session.type = type;
-}
+export class ClipAudio {
+  onended: (() => void) | null = null;
+  private buffer: AudioBuffer | null = null;
+  private source: AudioBufferSourceNode | null = null;
+  private startedAt = 0;
+  private ctx: AudioContext;
 
-/**
- * How long after the session ends the clip starts, so the mic is released
- * first: Safari keeps an element that starts while the mic is open in the
- * voice-call route (earpiece, call volume) for its whole playback.
- */
-export const MIC_RELEASE_MS = 300;
+  constructor(ctx: AudioContext) {
+    this.ctx = ctx;
+  }
+
+  async load(url: string) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`fetch ${response.status}`);
+    this.buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
+  }
+
+  /** Throws if the context can't run (no tap yet) or nothing is loaded. */
+  async play(gain: number) {
+    if (!this.buffer) throw new Error("clip not loaded");
+    if (this.ctx.state !== "running") {
+      // can stay pending forever without a tap
+      await Promise.race([
+        this.ctx.resume(),
+        new Promise((resolve) => setTimeout(resolve, 1000)),
+      ]);
+    }
+    if (this.ctx.state !== "running") {
+      throw new Error(`AudioContext ${this.ctx.state}`);
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.buffer;
+    const amp = this.ctx.createGain();
+    amp.gain.value = gain;
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.1;
+    source.connect(amp).connect(limiter).connect(this.ctx.destination);
+    source.onended = () => {
+      // not after stop(): that clears `source` first
+      if (this.source !== source) return;
+      this.source = null;
+      this.onended?.();
+    };
+    source.start();
+    this.source = source;
+    this.startedAt = this.ctx.currentTime;
+  }
+
+  stop() {
+    const source = this.source;
+    this.source = null;
+    source?.stop();
+  }
+
+  get duration() {
+    return this.buffer?.duration ?? 0;
+  }
+
+  get currentTime() {
+    return this.source ? this.ctx.currentTime - this.startedAt : 0;
+  }
+}
 
 /**
  * A mic stream the page keeps open across the clip. iOS Safari asks for the
  * mic again when capture restarts after it has been fully off, so the app
  * opens this while the ElevenLabs session still has the mic (no prompt),
  * keeps it through the clip, and closes it once the resumed session has the
- * mic. A live track keeps iOS in voice-call mode (quiet clip) even with the
- * audio session set to "playback", so the track is disabled. Null if the
+ * mic. Kept live: on the iPhone a live hold resumed in 1.3 s with no prompt,
+ * and disabling the track didn't make the clip louder anyway. Null if the
  * browser refused.
  */
 export async function holdMic(): Promise<MediaStream | null> {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    // disabled, not stopped: Safari turns the mic hardware off (so iOS can
-    // leave the quiet voice-call mode) but the page still holds the mic
-    stream.getAudioTracks().forEach((track) => (track.enabled = false));
-    return stream;
+    return await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
     return null;
   }

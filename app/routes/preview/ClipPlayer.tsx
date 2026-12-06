@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ClipAudio } from "./clip.spike";
 
 /**
  * Clip spike: what the visitor sees while a recorded clip plays and no
@@ -19,18 +20,23 @@ export function ClipPlayer({
   stopLabel: string;
   playLabel: string;
   needsTap: boolean;
-  audio: HTMLAudioElement | null;
+  audio: ClipAudio | null;
   onPlay: () => void;
   onStop: () => void;
 }) {
   const [progress, setProgress] = useState(0);
 
+  // Web Audio has no timeupdate event: poll
   useEffect(() => {
     if (!audio) return;
-    const update = () =>
-      setProgress(audio.duration ? audio.currentTime / audio.duration : 0);
-    audio.addEventListener("timeupdate", update);
-    return () => audio.removeEventListener("timeupdate", update);
+    const timer = setInterval(
+      () =>
+        setProgress(
+          audio.duration ? Math.min(1, audio.currentTime / audio.duration) : 0,
+        ),
+      250,
+    );
+    return () => clearInterval(timer);
   }, [audio]);
 
   return (

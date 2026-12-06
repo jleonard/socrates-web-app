@@ -30,16 +30,19 @@ import type { loader } from "./loader";
 import { ClipPlayer } from "./ClipPlayer";
 import {
   SPIKE_CLIP,
-  silentWavUrl,
+  CLIP_GAIN,
+  ClipAudio,
+  unlockAudioContext,
   clipLanguage,
   waitForQuiet,
-  setAudioSessionType,
-  MIC_RELEASE_MS,
   holdMic,
   releaseMic,
   micState,
   type ClipLanguage,
 } from "./clip.spike";
+
+/** How a clip ended: error = it couldn't be loaded (clip spike). */
+type ClipResult = "finished" | "stopped" | "error";
 
 /** How a session after a clip starts (clip spike). */
 type ClipResume = {
@@ -249,11 +252,10 @@ const ParentComponent: React.FC = () => {
 
   /*
    * Clip spike (docs/plans/recorded-clips.md, phase 0). While a clip plays
-   * there is no ElevenLabs session: play_clip ends the session, and the mp3
-   * starts once the mic is released (an element started during the call
-   * stays on the quiet voice-call route on iOS); when the clip ends (or is
-   * stopped) a new session starts with
-   * the same conversation_id. These refs let the SDK callbacks tell that
+   * there is no ElevenLabs session: play_clip ends the session and the mp3
+   * plays through Web Audio, boosted (the page keeps the mic so iOS doesn't
+   * ask again, which keeps iOS in quiet call mode); when the clip ends (or
+   * is stopped) a new session starts with the same conversation_id. These refs let the SDK callbacks tell that
    * handoff apart from the visitor hanging up and calling back.
    */
   // our conversation_id (the dynamic variable), reused by the resumed session
@@ -271,12 +273,15 @@ const ParentComponent: React.FC = () => {
   const resumeRef = useRef<{
     title: string;
     language: ClipLanguage;
-    result: "finished" | "stopped";
+    result: ClipResult;
     listenedS: number;
     endedAt: number;
   } | null>(null);
-  // one <audio> for clips, unlocked on the visitor's first tap (iOS)
-  const clipAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Web Audio for clips: the context is unlocked on the visitor's first tap
+  // (iOS); one ClipAudio per clip, loading from play_clip on
+  const clipCtxRef = useRef<AudioContext | null>(null);
+  const clipAudioRef = useRef<ClipAudio | null>(null);
+  const clipLoadRef = useRef<Promise<unknown> | null>(null);
   // our own mic stream, open from just before the session ends until the
   // resumed session has the mic, so iOS doesn't ask again
   const micHoldRef = useRef<MediaStream | null>(null);
@@ -288,7 +293,7 @@ const ParentComponent: React.FC = () => {
   } | null>(null);
   // the latest startConversation / endClip, for handlers created earlier
   const startConversationRef = useRef<(resume?: ClipResume) => Promise<void>>();
-  const endClipRef = useRef<(result: "finished" | "stopped") => void>();
+  const endClipRef = useRef<(result: ClipResult) => void>();
   const playClipAudioRef = useRef<(source: "auto" | "tap") => Promise<void>>();
 
   const conversation = useConversation({
@@ -303,13 +308,16 @@ const ParentComponent: React.FC = () => {
           language_arg: params.language ?? null,
           conversation_id: conversationIdRef.current,
         });
-        const audio = clipAudioRef.current ?? new Audio();
-        clipAudioRef.current = audio;
-        // start downloading while the agent finishes its "Here it is"
-        audio.src = SPIKE_CLIP.url[language];
-        audio.preload = "auto";
-        audio.load();
+        clipCtxRef.current ??= new AudioContext();
+        const audio = new ClipAudio(clipCtxRef.current);
         audio.onended = () => endClipRef.current?.("finished");
+        clipAudioRef.current = audio;
+        // download and decode while the agent finishes its "Here it is";
+        // resolves to the error if it fails
+        clipLoadRef.current = audio
+          .load(SPIKE_CLIP.url[language])
+          .then(() => null)
+          .catch((error: unknown) => error);
         const waitTimedOut = await waitForQuiet(
           () => conversationRef.current?.isSpeaking ?? false,
         );
@@ -332,7 +340,7 @@ const ParentComponent: React.FC = () => {
         setCircleMode("speaking");
         setButtonMode("speaking");
         // end first (no minutes, no concurrency slot); the clip starts in
-        // onDisconnect once the mic is released
+        // onDisconnect
         conversationRef.current?.endSession();
       },
     },
@@ -378,11 +386,13 @@ const ParentComponent: React.FC = () => {
         // the new session's LLM starts empty: tell it what just happened
         // (adds context without making the agent reply)
         conversationRef.current?.sendContextualUpdate(
-          `The visitor just listened to a recorded clip, "${resumed.title}", ` +
-            (resumed.result === "finished"
-              ? "to the end."
-              : `and stopped it after ${resumed.listenedS} seconds.`) +
-            " If they ask about it, answer as usual.",
+          resumed.result === "error"
+            ? `The recorded clip "${resumed.title}" could not be played. If the visitor asks, apologize briefly and tell them about it yourself.`
+            : `The visitor just listened to a recorded clip, "${resumed.title}", ` +
+                (resumed.result === "finished"
+                  ? "to the end."
+                  : `and stopped it after ${resumed.listenedS} seconds.`) +
+                " If they ask about it, answer as usual.",
         );
       }
       setButtonMode("listening");
@@ -423,10 +433,7 @@ const ParentComponent: React.FC = () => {
       setConversationTag(null);
       if (forClip) {
         if (clipRef.current) clipRef.current.disconnectedAt = Date.now();
-        setTimeout(
-          () => void playClipAudioRef.current?.("auto"),
-          MIC_RELEASE_MS,
-        );
+        void playClipAudioRef.current?.("auto");
         return;
       }
       setCircleMode("idle");
@@ -615,14 +622,15 @@ const ParentComponent: React.FC = () => {
   startConversationRef.current = startConversation;
 
   /** Clip spike: the clip ended or was stopped; log it and resume. */
-  const endClip = (result: "finished" | "stopped") => {
+  const endClip = (result: ClipResult) => {
     const playing = clipRef.current;
     if (!playing) return;
     const audio = clipAudioRef.current;
     if (audio) {
       audio.onended = null;
-      audio.pause();
+      audio.stop();
     }
+    clipAudioRef.current = null;
     const listenedS = playing.startedAt
       ? Math.round((Date.now() - playing.startedAt) / 1000)
       : 0;
@@ -631,7 +639,6 @@ const ParentComponent: React.FC = () => {
       result,
       listened_s: listenedS,
       duration_s: audio?.duration ? Math.round(audio.duration) : null,
-      // the held mic, before the audio session goes back to "auto"
       mic_hold: micState(micHoldRef.current),
     });
     logAppEventFromClient({
@@ -652,8 +659,6 @@ const ParentComponent: React.FC = () => {
     setClip(null);
     setCircleMode("idle");
     setButtonMode("disconnected");
-    // capture fails under "playback"; the held mic resumes
-    setAudioSessionType("auto");
     connectStartRef.current = Date.now();
     void startConversationRef.current?.({
       conversationId: appConversationIdRef.current ?? undefined,
@@ -671,20 +676,32 @@ const ParentComponent: React.FC = () => {
     const playing = clipRef.current;
     const audio = clipAudioRef.current;
     if (!playing || !audio || playing.startedAt) return;
-    // media route and volume (iOS 17+), not the voice-call one
-    setAudioSessionType("playback");
+    const describe = (error: unknown) =>
+      error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : String(error);
+    const loadError = await clipLoadRef.current;
+    if (clipAudioRef.current !== audio) return; // stopped while loading
+    if (loadError) {
+      // can't be fixed with a tap (e.g. CloudFront without CORS): go back
+      // to the agent
+      step(
+        "clip play failed",
+        { source, stage: "load", error: describe(loadError) },
+        "warning",
+      );
+      endClip("error");
+      return;
+    }
+    const gain =
+      Number(new URLSearchParams(window.location.search).get("clipgain")) ||
+      CLIP_GAIN;
     try {
-      await audio.play();
+      await audio.play(gain);
     } catch (error) {
       step(
         "clip play failed",
-        {
-          source,
-          error:
-            error instanceof Error
-              ? `${error.name}: ${error.message}`
-              : String(error),
-        },
+        { source, stage: "play", error: describe(error) },
         "warning",
       );
       // a tap may start audio: the card shows a Play button
@@ -697,28 +714,20 @@ const ParentComponent: React.FC = () => {
       clip_id: SPIKE_CLIP.clip_id,
       language: playing.language,
       source,
+      gain,
       wait_timed_out: playing.waitTimedOut,
       // session ended -> clip audible
       disconnect_to_play_ms: playing.disconnectedAt
         ? playing.startedAt - playing.disconnectedAt
         : null,
       mic_hold: micState(micHoldRef.current),
-      audio_session:
-        (navigator as Navigator & { audioSession?: { type: string } })
-          .audioSession?.type ?? "unsupported",
     });
   };
   playClipAudioRef.current = playClipAudio;
 
-  /** Inside the visitor's tap: lets the clip <audio> play later (iOS). */
+  /** Inside the visitor's tap: lets clips play later without one (iOS). */
   const unlockClipAudio = () => {
-    if (clipAudioRef.current) return;
-    const audio = new Audio();
-    audio.src = silentWavUrl();
-    audio.play().catch(() => {
-      // nothing to do: play_clip logs it if the clip can't play
-    });
-    clipAudioRef.current = audio;
+    clipCtxRef.current = unlockAudioContext(clipCtxRef.current);
   };
 
   const stopConversation = useCallback(() => {
@@ -1030,7 +1039,11 @@ const ParentComponent: React.FC = () => {
           stopLabel={SPIKE_CLIP.stop[clip.language]}
           playLabel={SPIKE_CLIP.play[clip.language]}
           needsTap={clip.needsTap}
-          onPlay={() => void playClipAudio("tap")}
+          onPlay={() => {
+            // inside the tap: lets the context start
+            unlockClipAudio();
+            void playClipAudio("tap");
+          }}
           audio={clipAudioRef.current}
           onStop={() => {
             step("clip stop pressed", { source: "clip_player" });
