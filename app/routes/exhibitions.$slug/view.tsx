@@ -1,12 +1,15 @@
 import { Button } from "components/Button/Button";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useLoaderData, useNavigate } from "react-router";
+import { useLoaderData, useNavigate, useSearchParams } from "react-router";
 import type { loader } from "./loader";
 
 export default function ExhibitionPage() {
   const { exhibition } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  // carry a promo on this page's link through to /app, which applies it
+  const [searchParams] = useSearchParams();
+  const promo = searchParams.get("promo");
   const { t } = useTranslation();
 
   return (
@@ -55,7 +58,11 @@ export default function ExhibitionPage() {
           trailingContent={
             <ChevronRight size={18} strokeWidth={1} color="#fff" />
           }
-          onPress={() => navigate(`/app/?place=${exhibition.child_id}`)}
+          onPress={() => {
+            const params = new URLSearchParams({ place: exhibition.child_id ?? "" });
+            if (promo) params.set("promo", promo);
+            navigate(`/app/?${params}`);
+          }}
         >
           {t("exhibition.start_experience")}
         </Button>
