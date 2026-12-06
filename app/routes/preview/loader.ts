@@ -12,6 +12,7 @@ import {
   resolveAgentId,
   allowsFirstMessage,
   allowsVoiceOverride,
+  allowedStartLanguages,
   startLanguageFor,
 } from "~/utils/elevenlabs/agents.server";
 import { getPlaceVoice } from "~/utils/elevenlabs/voices.server";
@@ -165,6 +166,8 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
       elevenLabsId: agentId,
       startLanguage,
       firstMessageAllowed: allowsFirstMessage(agentId),
+      // clip spike: languages a resumed session may start in
+      resumeLanguages: allowedStartLanguages(agentId),
       voiceId: placeVoice ?? null,
       // greeted per place (Redis), so a new venue greets the visitor again
       shouldPlayGreeting: !greeted,

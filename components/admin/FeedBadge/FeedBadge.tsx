@@ -10,6 +10,7 @@ import {
   Flag,
   Info,
   ScrollText,
+  AudioLines,
   LucideIcon,
 } from "lucide-react";
 
@@ -37,6 +38,7 @@ const eventThemeMap: Record<LogAppEventType, string> = {
   agent_webhook_rag: neutralTheme,
   purchase: successTheme,
   funnel: neutralTheme,
+  clip_played: successTheme,
 };
 
 const eventIconMap: Record<LogAppEventType, LucideIcon> = {
@@ -55,6 +57,7 @@ const eventIconMap: Record<LogAppEventType, LucideIcon> = {
   agent_webhook_rag: BotMessageSquare,
   purchase: CircleDollarSign,
   funnel: ScrollText,
+  clip_played: AudioLines,
 };
 
 type FeedBadgeProps = {

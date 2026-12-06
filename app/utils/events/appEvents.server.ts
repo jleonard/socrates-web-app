@@ -17,6 +17,8 @@ export type LogAppEventType =
   | "agent_webhook"
   | "agent_webhook_rag"
   | "purchase"
+  // a recorded clip played between ElevenLabs sessions (/preview spike)
+  | "clip_played"
   // steps from the /app view (event_message = step name): first screen,
   // session start, and how sessions end (stop pressed, conversation disconnected)
   | "funnel";

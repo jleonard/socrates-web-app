@@ -27,6 +27,21 @@ import {
   step,
 } from "~/utils/observability.client";
 import type { loader } from "./loader";
+import { ClipPlayer } from "./ClipPlayer";
+import {
+  SPIKE_CLIP,
+  silentWavUrl,
+  clipLanguage,
+  waitForQuiet,
+  type ClipLanguage,
+} from "./clip.spike";
+
+/** How a session after a clip starts (clip spike). */
+type ClipResume = {
+  conversationId?: string;
+  language: ClipLanguage;
+  firstMessage: string;
+};
 
 // stores
 import { usePlaceStore } from "~/stores/placeStore";
@@ -76,6 +91,7 @@ const ParentComponent: React.FC = () => {
     access,
     elevenLabsId,
     startLanguage,
+    resumeLanguages,
     firstMessageAllowed,
     voiceId,
     shouldPlayGreeting,
@@ -226,9 +242,105 @@ const ParentComponent: React.FC = () => {
   // the SDK callbacks below read the latest conversation through this
   const conversationRef = useRef<ReturnType<typeof useConversation>>();
 
+  /*
+   * Clip spike (docs/plans/recorded-clips.md, phase 0). While a clip plays
+   * there is no ElevenLabs session: play_clip starts the mp3, then ends the
+   * session; when the clip ends (or is stopped) a new session starts with
+   * the same conversation_id. These refs let the SDK callbacks tell that
+   * handoff apart from the visitor hanging up and calling back.
+   */
+  // our conversation_id (the dynamic variable), reused by the resumed session
+  const appConversationIdRef = useRef<string | null>(null);
+  // the clip playing now; set before the session ends
+  const clipRef = useRef<{
+    title: string;
+    language: ClipLanguage;
+    startedAt: number;
+  } | null>(null);
+  // the clip that just ended, until the resumed session connects
+  const resumeRef = useRef<{
+    title: string;
+    language: ClipLanguage;
+    result: "finished" | "stopped";
+    listenedS: number;
+    endedAt: number;
+  } | null>(null);
+  // one <audio> for clips, unlocked on the visitor's first tap (iOS)
+  const clipAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [clip, setClip] = useState<{
+    title: string;
+    language: ClipLanguage;
+  } | null>(null);
+  // the latest startConversation / endClip, for handlers created earlier
+  const startConversationRef = useRef<(resume?: ClipResume) => Promise<void>>();
+  const endClipRef = useRef<(result: "finished" | "stopped") => void>();
+
   const conversation = useConversation({
+    clientTools: {
+      // non-blocking client tool on the preview agent: "play the clip"
+      play_clip: async (params: Record<string, unknown> = {}) => {
+        if (clipRef.current) return;
+        const language = clipLanguage(params.language);
+        step("clip requested", {
+          clip_id: SPIKE_CLIP.clip_id,
+          language,
+          language_arg: params.language ?? null,
+          conversation_id: conversationIdRef.current,
+        });
+        // let the agent finish its "Here it is" before the session ends
+        const waitTimedOut = await waitForQuiet(
+          () => conversationRef.current?.isSpeaking ?? false,
+        );
+        const audio = clipAudioRef.current ?? new Audio();
+        clipAudioRef.current = audio;
+        audio.src = SPIKE_CLIP.url[language];
+        audio.onended = () => endClipRef.current?.("finished");
+        clipRef.current = {
+          title: SPIKE_CLIP.title[language],
+          language,
+          startedAt: Date.now(),
+        };
+        // start the clip BEFORE ending the session, while audio is allowed
+        try {
+          await audio.play();
+        } catch (error) {
+          clipRef.current = null;
+          audio.onended = null;
+          step(
+            "clip play failed",
+            {
+              error:
+                error instanceof Error
+                  ? `${error.name}: ${error.message}`
+                  : String(error),
+            },
+            "warning",
+          );
+          // the session is still open; a non-blocking tool's return value
+          // never reaches the agent, so tell it this way
+          conversationRef.current?.sendContextualUpdate(
+            "The recorded clip could not be played. If the visitor asks, apologize briefly and tell them about it yourself.",
+          );
+          return;
+        }
+        step("clip started", {
+          clip_id: SPIKE_CLIP.clip_id,
+          language,
+          wait_timed_out: waitTimedOut,
+        });
+        setClip({ title: SPIKE_CLIP.title[language], language });
+        clearTimeout(listeningTimerRef.current);
+        setCircleMode("speaking");
+        setButtonMode("speaking");
+        // no minutes, no concurrency slot while the clip plays
+        conversationRef.current?.endSession();
+      },
+    },
     onConnect: ({ conversationId }) => {
-      sounds.play("on");
+      const resumed = resumeRef.current;
+      resumeRef.current = null;
+      // the handoff back from a clip is one conversation to the visitor
+      if (!resumed) sounds.play("on");
       connectedAtRef.current = Date.now();
       messageCountRef.current = 0;
       setConversationTag(conversationId);
@@ -248,8 +360,27 @@ const ParentComponent: React.FC = () => {
       logAppEventFromClient({
         event_type: "conversation_started",
         event_message: "New Conversation",
-        event_details: { user_id: user_profile.user_id },
+        event_details: {
+          user_id: user_profile.user_id,
+          ...(resumed && { resumed_after_clip: SPIKE_CLIP.clip_id }),
+        },
       });
+      if (resumed) {
+        step("clip resumed", {
+          clip_id: SPIKE_CLIP.clip_id,
+          // clip end -> agent connected
+          resume_connect_ms: Date.now() - resumed.endedAt,
+        });
+        // the new session's LLM starts empty: tell it what just happened
+        // (adds context without making the agent reply)
+        conversationRef.current?.sendContextualUpdate(
+          `The visitor just listened to a recorded clip, "${resumed.title}", ` +
+            (resumed.result === "finished"
+              ? "to the end."
+              : `and stopped it after ${resumed.listenedS} seconds.`) +
+            " If they ask about it, answer as usual.",
+        );
+      }
       setButtonMode("listening");
       setCircleMode("preconnect");
       setTimeout(() => {
@@ -257,14 +388,17 @@ const ParentComponent: React.FC = () => {
       }, 250); // matches preconnect transition duration
     },
     onDisconnect: (details) => {
+      // ended by play_clip: the clip is playing, keep its sound and UI
+      const forClip = clipRef.current !== null;
       if (recentError()) sounds.stopProcessing();
-      else sounds.play("off");
+      else if (!forClip) sounds.play("off");
       step(
         "conversation disconnected",
         {
           // user = the visitor (or the app) ended it; agent = ElevenLabs
           // closed it; error = the connection failed
           reason: details.reason,
+          ...(forClip && { for_clip: SPIKE_CLIP.clip_id }),
           ...(details.reason === "error" && { message: details.message }),
           ...(details.reason === "agent" && {
             close_code: details.context?.code,
@@ -283,6 +417,7 @@ const ParentComponent: React.FC = () => {
       conversationIdRef.current = null;
       clearTimeout(listeningTimerRef.current);
       setConversationTag(null);
+      if (forClip) return;
       setCircleMode("idle");
       setButtonMode("disconnected");
     },
@@ -347,6 +482,11 @@ const ParentComponent: React.FC = () => {
       // SDK 1.x reports a failed start here (startSession() no longer
       // throws): before the session connected, it's a start failure
       if (connectedAtRef.current === null) {
+        if (resumeRef.current) {
+          step("clip resume failed", { error }, "warning");
+          // a manual retry starts a normal conversation
+          resumeRef.current = null;
+        }
         step("conversation start failed", { error }, "error");
         Sentry.captureMessage(`app view : start failed: ${error}`, "error");
         playError();
@@ -360,93 +500,160 @@ const ParentComponent: React.FC = () => {
   });
   conversationRef.current = conversation;
 
-  const startConversation = useCallback(async () => {
-    const freshCoords = await getFreshLocation(coords);
-    setCoords(freshCoords);
-    rememberLocation(freshCoords);
-    const user_lat = freshCoords?.lat ?? 0;
-    const user_long = freshCoords?.long ?? 0;
-    const user_session = `${user.id}__${sessionId}`;
-    const conversation_id = crypto
-      .randomUUID()
-      .split("-")
-      .slice(0, 2)
-      .join("-");
-    try {
-      // without the mic the SDK would only ask again and fail again: stop
-      // here, MicHelp says what to do
-      if (!(await requestMicAccess())) return;
+  const startConversation = useCallback(
+    async (resume?: ClipResume) => {
+      const freshCoords = await getFreshLocation(coords);
+      setCoords(freshCoords);
+      rememberLocation(freshCoords);
+      const user_lat = freshCoords?.lat ?? 0;
+      const user_long = freshCoords?.long ?? 0;
+      const user_session = `${user.id}__${sessionId}`;
+      // after a clip: the same conversation, so the guide keeps its history
+      const conversation_id =
+        resume?.conversationId ??
+        crypto.randomUUID().split("-").slice(0, 2).join("-");
+      appConversationIdRef.current = conversation_id;
+      try {
+        // without the mic the SDK would only ask again and fail again: stop
+        // here, MicHelp says what to do
+        if (!(await requestMicAccess())) return;
 
-      // spoken right after connecting, so visitors hear it's listening; in
-      // the language the session starts in (the agent's default is English)
-      const firstMessage = firstMessageAllowed
-        ? pickFirstMessage(startLanguage)
-        : undefined;
+        // after a clip: in the clip's language, if the agent can start in it
+        const sessionLanguage = resume
+          ? resumeLanguages.find((l) => l === resume.language)
+          : startLanguage;
 
-      // Start the conversation with your agent
-      step("conversation connecting", {
-        agent: elevenLabsId,
-        place: activePlace,
-        start_language: startLanguage ?? null,
-        first_message: firstMessage ?? null,
-        voice_id: voiceId,
-      });
-      // returns right away; connection, failure and the rest arrive through
-      // the callbacks above (onConnect / onError / onDisconnect)
-      conversation.startSession({
-        agentId: elevenLabsId,
-        connectionType: "webrtc",
-        dynamicVariables: {
-          user_lat,
-          user_long,
-          user_id: user_profile?.user_id ?? user.id,
-          user_session,
-          conversation_id,
+        // spoken right after connecting, so visitors hear it's listening; in
+        // the language the session starts in (the agent's default is English)
+        const firstMessage = !firstMessageAllowed
+          ? undefined
+          : resume
+            ? resume.firstMessage
+            : pickFirstMessage(startLanguage);
+
+        // Start the conversation with your agent
+        step("conversation connecting", {
+          agent: elevenLabsId,
           place: activePlace,
-        },
-        // venue's language (from the loader) as the first guess; the agent
-        // switches to whatever language the visitor actually speaks
-        // and the venue's own voice, if it has one (PLACE_VOICES)
-        ...((startLanguage || firstMessage || voiceId) && {
-          overrides: {
-            ...((startLanguage || firstMessage) && {
-              agent: {
-                ...(startLanguage && { language: startLanguage }),
-                ...(firstMessage && { firstMessage }),
-              },
-            }),
-            ...(voiceId && { tts: { voiceId } }),
+          start_language: sessionLanguage ?? null,
+          first_message: firstMessage ?? null,
+          voice_id: voiceId,
+          ...(resume && { resumed_after_clip: SPIKE_CLIP.clip_id }),
+        });
+        // returns right away; connection, failure and the rest arrive through
+        // the callbacks above (onConnect / onError / onDisconnect)
+        conversation.startSession({
+          agentId: elevenLabsId,
+          connectionType: "webrtc",
+          dynamicVariables: {
+            user_lat,
+            user_long,
+            user_id: user_profile?.user_id ?? user.id,
+            user_session,
+            conversation_id,
+            place: activePlace,
           },
-        }),
-      });
-    } catch (error) {
-      step(
-        "conversation start failed",
-        { error: error instanceof Error ? error.message : String(error) },
-        "error",
-      );
-      if (error instanceof Error) {
-        Sentry.captureException(error);
-      } else {
-        Sentry.captureException(
-          new Error(
-            `app view : startConversation failed: ${JSON.stringify(error)}`,
-          ),
+          // venue's language (from the loader) as the first guess; the agent
+          // switches to whatever language the visitor actually speaks
+          // and the venue's own voice, if it has one (PLACE_VOICES)
+          ...((sessionLanguage || firstMessage || voiceId) && {
+            overrides: {
+              ...((sessionLanguage || firstMessage) && {
+                agent: {
+                  ...(sessionLanguage && { language: sessionLanguage }),
+                  ...(firstMessage && { firstMessage }),
+                },
+              }),
+              ...(voiceId && { tts: { voiceId } }),
+            },
+          }),
+        });
+      } catch (error) {
+        step(
+          "conversation start failed",
+          { error: error instanceof Error ? error.message : String(error) },
+          "error",
         );
+        if (error instanceof Error) {
+          Sentry.captureException(error);
+        } else {
+          Sentry.captureException(
+            new Error(
+              `app view : startConversation failed: ${JSON.stringify(error)}`,
+            ),
+          );
+        }
+        playError();
+        setError(t("errors.start_failed"));
       }
-      playError();
-      setError(t("errors.start_failed"));
+    },
+    [
+      conversation,
+      user,
+      coords,
+      elevenLabsId,
+      startLanguage,
+      resumeLanguages,
+      firstMessageAllowed,
+      voiceId,
+      playError,
+    ],
+  );
+  startConversationRef.current = startConversation;
+
+  /** Clip spike: the clip ended or was stopped; log it and resume. */
+  const endClip = (result: "finished" | "stopped") => {
+    const playing = clipRef.current;
+    if (!playing) return;
+    const audio = clipAudioRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.pause();
     }
-  }, [
-    conversation,
-    user,
-    coords,
-    elevenLabsId,
-    startLanguage,
-    firstMessageAllowed,
-    voiceId,
-    playError,
-  ]);
+    const listenedS = Math.round((Date.now() - playing.startedAt) / 1000);
+    step("clip ended", {
+      clip_id: SPIKE_CLIP.clip_id,
+      result,
+      listened_s: listenedS,
+      duration_s: audio?.duration ? Math.round(audio.duration) : null,
+    });
+    logAppEventFromClient({
+      event_type: "clip_played",
+      event_message: playing.title,
+      event_details: {
+        user_id: user_profile.user_id,
+        clip_id: SPIKE_CLIP.clip_id,
+        kind: SPIKE_CLIP.kind,
+        language: playing.language,
+        result,
+        listened_s: listenedS,
+        conversation_id: appConversationIdRef.current,
+      },
+    });
+    resumeRef.current = { ...playing, result, listenedS, endedAt: Date.now() };
+    clipRef.current = null;
+    setClip(null);
+    setCircleMode("idle");
+    setButtonMode("disconnected");
+    connectStartRef.current = Date.now();
+    void startConversationRef.current?.({
+      conversationId: appConversationIdRef.current ?? undefined,
+      language: playing.language,
+      firstMessage: SPIKE_CLIP.resumeLine[playing.language],
+    });
+  };
+  endClipRef.current = endClip;
+
+  /** Inside the visitor's tap: lets the clip <audio> play later (iOS). */
+  const unlockClipAudio = () => {
+    if (clipAudioRef.current) return;
+    const audio = new Audio();
+    audio.src = silentWavUrl();
+    audio.play().catch(() => {
+      // nothing to do: play_clip logs it if the clip can't play
+    });
+    clipAudioRef.current = audio;
+  };
 
   const stopConversation = useCallback(() => {
     logAppEventFromClient({
@@ -459,11 +666,18 @@ const ParentComponent: React.FC = () => {
   }, [conversation]);
 
   const handleMainButtonPress = () => {
+    // during a clip the main button is its stop button
+    if (clipRef.current) {
+      step("clip stop pressed", { source: "main_button" });
+      endClip("stopped");
+      return;
+    }
     if (avatarConnection === "disconnected" || avatarConnection === "error") {
       // stop the greeting right away if it is playing
       stopGreeting();
       // unlock audio inside the tap (required on iOS) and load the files
       sounds.prepare();
+      unlockClipAudio();
       // a new try: the mic help comes back if the mic is still refused
       setMicHelp(null);
 
@@ -664,13 +878,19 @@ const ParentComponent: React.FC = () => {
   };
   // thinking (in step with the circles and the processing sound) shows over
   // the listening text, between the visitor's question and the reply
-  const currentStateText = micPriming
-    ? t("mic.priming")
-    : micHelp && buttonMode === "disconnected"
-      ? t(micHelp.problem === "blocked" ? "mic.blocked_state" : "mic.needed_state")
-      : sounds.thinking && buttonMode === "listening"
-        ? t("main_button.thinking")
-        : stateText[buttonMode];
+  const currentStateText = clip
+    ? clip.title
+    : micPriming
+      ? t("mic.priming")
+      : micHelp && buttonMode === "disconnected"
+        ? t(
+            micHelp.problem === "blocked"
+              ? "mic.blocked_state"
+              : "mic.needed_state",
+          )
+        : sounds.thinking && buttonMode === "listening"
+          ? t("main_button.thinking")
+          : stateText[buttonMode];
   const showStateText =
     access?.category !== "unused" && access?.category !== "expired";
 
@@ -735,6 +955,18 @@ const ParentComponent: React.FC = () => {
             activePlace ? `?place=${encodeURIComponent(activePlace)}` : ""
           }`}
           onClose={() => setMicHelp(null)}
+        />
+      )}
+
+      {clip && (
+        <ClipPlayer
+          title={clip.title}
+          stopLabel={SPIKE_CLIP.stop[clip.language]}
+          audio={clipAudioRef.current}
+          onStop={() => {
+            step("clip stop pressed", { source: "clip_player" });
+            endClip("stopped");
+          }}
         />
       )}
 

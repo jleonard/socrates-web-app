@@ -64,7 +64,15 @@ export type AppStep =
   | "conversation connecting"
   | "conversation connected"
   | "conversation start failed"
-  | "conversation disconnected";
+  | "conversation disconnected"
+  // recorded-clips spike, /preview only (docs/plans/recorded-clips.md)
+  | "clip requested"
+  | "clip started"
+  | "clip play failed"
+  | "clip stop pressed"
+  | "clip ended"
+  | "clip resumed"
+  | "clip resume failed";
 
 /*
  * Steps also written to event_log as `funnel` events (event_message = step),
@@ -89,6 +97,14 @@ const FUNNEL_STEPS: ReadonlySet<AppStep> = new Set<AppStep>([
   // hang-ups can be counted
   "stop pressed",
   "conversation disconnected",
+  // clip spike: the handoff timings and failures are what phase 0 measures
+  "clip requested",
+  "clip started",
+  "clip play failed",
+  "clip stop pressed",
+  "clip ended",
+  "clip resumed",
+  "clip resume failed",
 ]);
 
 let funnelContext: { user_id: string; place: string | null } | null = null;

@@ -2,17 +2,25 @@ import type { Language } from "@elevenlabs/react";
 import type { Session } from "react-router";
 
 /**
+ * "wonderway - preview": copy of production with the `play_clip` client tool,
+ * for the recorded-clips spike on /preview (docs/plans/recorded-clips.md).
+ * From the env so it can be swapped without a deploy; unset = ignored.
+ */
+const PREVIEW_AGENT = process.env.ELEVENLABS_AGENT_PREVIEW;
+
+/**
  * ElevenLabs agents the app can start, by name. Links and (later) venues
  * refer to the NAME, so agent ids never appear in a URL, and only agents
  * listed here can be used.
  *
- * `default` comes from ELEVENLABS_AGENT (agentB / prod b), so the default
+ * `default` comes from ELEVENLABS_AGENT (agentB, "wonderway - production"), so the default
  * agent can change without a deploy. `legacyMIT` is only used when asked
  * for with `?agent=legacyMIT`: MIT moved to the default agent and the guide
  * in Nov 2026. Add entries as `name: "agent_..."`.
  */
 const AGENTS: Record<string, string | undefined> = {
   default: process.env.ELEVENLABS_AGENT,
+  preview: PREVIEW_AGENT,
   legacyMIT: "agent_7401m2tn9ewrfm5rrz73js20ecqw",
   agentB: "agent_0201m4yd6fh9f02t9r3dhmmwgq85",
   // guide: "agent_xxxxxxxxxxxxxxxxxxxxxxxx", // copy of production for the guide webhook
@@ -31,11 +39,13 @@ export type AgentName = keyof typeof AGENTS;
  * anything not listed here starts in the agent's default language.
  *
  * Keyed by id, not name, so `default` picks this up once ELEVENLABS_AGENT
- * points at prod b.
+ * points at wonderway - production (agentB).
  */
 const START_LANGUAGES: Record<string, readonly Language[]> = {
-  // wonderway - prod b (only languages we're keeping after the trim)
+  // wonderway - production: only languages we're keeping after the trim
   agent_0201m4yd6fh9f02t9r3dhmmwgq85: ["en", "es", "zh"],
+  // wonderway - preview is a copy of production: same languages and overrides
+  ...(PREVIEW_AGENT && { [PREVIEW_AGENT]: ["en", "es", "zh"] }),
 };
 
 /**
@@ -52,6 +62,11 @@ export function startLanguageFor(
   return START_LANGUAGES[agentId]?.find((l) => l === language);
 }
 
+/** Every language this agent can be started in (empty: no override). */
+export function allowedStartLanguages(agentId: string): readonly Language[] {
+  return START_LANGUAGES[agentId] ?? [];
+}
+
 /**
  * Agents whose security settings allow overriding the first message
  * (`overrides.agent.firstMessage`). Like the language override, sending it to
@@ -59,8 +74,9 @@ export function startLanguageFor(
  * here get the app's spoken "I'm listening" lines (firstMessages.ts).
  */
 const FIRST_MESSAGE_AGENTS: ReadonlySet<string> = new Set([
-  // wonderway - prod b: needs Security > Overrides > First message turned on
+  // wonderway - production: needs Security > Overrides > First message turned on
   "agent_0201m4yd6fh9f02t9r3dhmmwgq85",
+  ...(PREVIEW_AGENT ? [PREVIEW_AGENT] : []),
 ]);
 
 /** Whether the app may send this agent a first message on start. */
@@ -75,8 +91,9 @@ export function allowsFirstMessage(agentId: string): boolean {
  * session, so other agents keep their own voice.
  */
 const VOICE_OVERRIDE_AGENTS: ReadonlySet<string> = new Set([
-  // wonderway - prod b: needs Security > Overrides > Voice turned on
+  // wonderway - production: needs Security > Overrides > Voice turned on
   "agent_0201m4yd6fh9f02t9r3dhmmwgq85",
+  ...(PREVIEW_AGENT ? [PREVIEW_AGENT] : []),
 ]);
 
 /** Whether the app may send this agent a voice override on start. */
