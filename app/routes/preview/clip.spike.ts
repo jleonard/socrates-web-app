@@ -106,7 +106,9 @@ export class ClipAudio {
   }
 
   async load(url: string) {
-    const response = await fetch(url);
+    // "reload": skip the browser's cached copy, which may be one saved
+    // before CloudFront sent the CORS header (Safari then blocks the read)
+    const response = await fetch(url, { cache: "reload" });
     if (!response.ok) throw new Error(`fetch ${response.status}`);
     this.buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
   }
