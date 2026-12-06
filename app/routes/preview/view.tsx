@@ -663,7 +663,9 @@ const ParentComponent: React.FC = () => {
     void startConversationRef.current?.({
       conversationId: appConversationIdRef.current ?? undefined,
       language: playing.language,
-      firstMessage: SPIKE_CLIP.resumeLine[playing.language],
+      firstMessage: (result === "error"
+        ? SPIKE_CLIP.failedLine
+        : SPIKE_CLIP.resumeLine)[playing.language],
     });
   };
   endClipRef.current = endClip;

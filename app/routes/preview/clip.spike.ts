@@ -26,6 +26,11 @@ export const SPIKE_CLIP = {
     en: "Any questions about that story?",
     es: "¿Tienes alguna pregunta sobre la historia?",
   },
+  /** first message of the resumed session when the clip couldn't play */
+  failedLine: {
+    en: "Sorry, the recording didn't play. Shall I tell you the story myself?",
+    es: "Lo siento, la grabación no se reprodujo. ¿Te cuento la historia yo?",
+  },
   stop: { en: "Stop", es: "Detener" },
   play: { en: "Play", es: "Reproducir" },
 } as const;
@@ -106,9 +111,10 @@ export class ClipAudio {
   }
 
   async load(url: string) {
-    // "reload": skip the browser's cached copy, which may be one saved
-    // before CloudFront sent the CORS header (Safari then blocks the read)
-    const response = await fetch(url, { cache: "reload" });
+    // `?cors=1`: a URL the browser hasn't cached, so it can't reuse a copy
+    // saved before CloudFront sent the CORS header. Not cache: "reload":
+    // CloudFront drops the CORS header when the request says no-cache.
+    const response = await fetch(`${url}?cors=1`);
     if (!response.ok) throw new Error(`fetch ${response.status}`);
     this.buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
   }
