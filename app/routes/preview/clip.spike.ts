@@ -1,26 +1,52 @@
 /**
- * Phase 0 of the recorded-clips plan (docs/plans/recorded-clips.md): one
- * hard-coded Frick clip, played between two ElevenLabs sessions on
- * /preview only. Text: docs/plans/spike-clip-fragonard.md. The real
- * feature replaces this with offers from the guide (GET /api/clip/offer).
+ * Recorded clips on /preview (docs/plans/recorded-clips.md): the guide
+ * offers a clip, the agent calls play_clip, the page takes the offer
+ * (GET /api/clip/offer), ends the ElevenLabs session, plays the mp3 and
+ * starts a new session with the same conversation_id. Moves into /app once
+ * clips are on for everyone.
  */
 
 export type ClipLanguage = "en" | "es";
 
-const CDN = "https://d18wgkub2vz70r.cloudfront.net/stories";
+/** What /api/clip/offer returns. */
+export type ClipOfferResponse = {
+  clip_id: string;
+  kind: string;
+  title: string;
+  url: string;
+  duration_s: number;
+  language: string;
+};
 
-export const SPIKE_CLIP = {
-  clip_id: "spike-fragonard-progress-of-love",
-  // what kind of recording; later also answers, interviews, ...
-  kind: "story",
-  title: {
-    en: "The paintings Madame du Barry sent back",
-    es: "Las pinturas que Madame du Barry devolvió",
-  },
-  url: {
-    en: `${CDN}/spike-fragonard-progress-of-love-en.mp3`,
-    es: `${CDN}/spike-fragonard-progress-of-love-es.mp3`,
-  },
+/** The guide's offer in this conversation, taken; null if there is none. */
+export async function takeClipOffer(
+  conversationId: string,
+): Promise<ClipOfferResponse | null> {
+  const response = await fetch(
+    `/api/clip/offer?conversation_id=${encodeURIComponent(conversationId)}`,
+  );
+  if (!response.ok) throw new Error(`clip offer ${response.status}`);
+  const body = (await response.json()) as { offer: ClipOfferResponse | null };
+  return body.offer;
+}
+
+/** Tells the guide the clip was heard (best effort). */
+export function reportClipPlayed(body: {
+  conversation_id: string;
+  clip_id: string;
+  language: string;
+  result: "finished" | "stopped";
+  listened_s: number;
+}) {
+  void fetch("/api/clip/played", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => {});
+}
+
+/** Spoken and shown around a clip, per language. */
+export const CLIP_LINES = {
   /** first message of the resumed session */
   resumeLine: {
     en: "Any questions about that story?",

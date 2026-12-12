@@ -7,6 +7,7 @@ import {
   lookupGuideCache,
   maybeStoreGuideCache,
 } from "./guide/cache.server";
+import { prepareClipTurn, recordOffer } from "./guide/clips.server";
 import { endsWithQuestion, followUpAllowed } from "./guide/followup.server";
 import { saveTurn } from "./guide/save.turn.server";
 import { getChatHistory } from "./guide/chat.history.server";
@@ -33,7 +34,22 @@ const TEXT_HEADERS = {
   Connection: "keep-alive",
 };
 
-export const handleGuideWebhook: ActionFunction = async (args) => {
+/**
+ * `clips`: offer recorded clips (docs/plans/recorded-clips.md). Only the
+ * clips webhook (/api/agent/guide/clips/webhook, used by the preview agent)
+ * turns it on, while clips are being set up; the end state is this route
+ * with clips on for everyone.
+ */
+export const handleGuideWebhook: ActionFunction = (args) =>
+  guideWebhook(args, { clips: false });
+
+export const handleGuideClipsWebhook: ActionFunction = (args) =>
+  guideWebhook(args, { clips: true });
+
+async function guideWebhook(
+  args: Parameters<ActionFunction>[0],
+  opts: { clips: boolean },
+) {
   const { request } = args;
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
@@ -222,11 +238,11 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
       fallback: searchQueryFallback,
       visitorLanguage,
     } = await buildSearchQuery(
-        visitorQuery,
-        chatHistory,
-        heardWords,
-        contentLanguage,
-      );
+      visitorQuery,
+      chatHistory,
+      heardWords,
+      contentLanguage,
+    );
     loggingDetails.query.search = searchQuery;
     loggingDetails.query.search_fallback = searchQueryFallback;
     loggingDetails.timing.search_query_ms = Date.now() - searchStartMs;
@@ -265,6 +281,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
     const retrievalPromise = retrieveChunks({
       searchQuery,
       location: locationContext,
+      clips: opts.clips,
     });
     // a served cache hit returns without awaiting retrieval; don't let its
     // failure become an unhandled rejection (awaiting below still throws)
@@ -369,6 +386,26 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
       chatHistory,
       retrieval.chunks.length > 0 ? "grounded" : "general",
     );
+
+    /*
+     * 🎧 recorded clips (clips webhook only): offer the best matching clip,
+     * or use the text of one the visitor heard or just accepted
+     */
+    const clipTurn = opts.clips
+      ? await timed(loggingDetails.timing, "clips_ms", () =>
+          prepareClipTurn({
+            conversationId: conversation_id,
+            candidates: retrieval.clips,
+            history: chatHistory,
+            language: answerLanguage,
+          }),
+        )
+      : null;
+    if (clipTurn) loggingDetails.clips = clipTurn.log;
+    const usedClips = Boolean(
+      clipTurn && (clipTurn.offer || clipTurn.offered || clipTurn.heard.length),
+    );
+
     const answerPrompt = buildAnswerPrompt({
       visitorQuery,
       visitorWords: heardWords,
@@ -378,6 +415,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
       venueContext,
       location: locationContext,
       followUp,
+      clips: clipTurn ?? undefined,
     });
     loggingDetails.answer = {
       mode: answerPrompt.mode,
@@ -396,11 +434,31 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
         history: chatHistory,
         visitorQuery,
       },
+      // the offer must be recorded before the agent can act on it
+      beforeClose: async (reply) => {
+        const offer = clipTurn?.offer;
+        if (!offer || !conversation_id) return;
+        const made = endsWithQuestion(reply);
+        loggingDetails.clips.offer_made = made;
+        if (!made) return;
+        await recordOffer({
+          conversationId: conversation_id,
+          userId: user_id,
+          state: clipTurn.state,
+          offer,
+        }).catch((err) => console.error("[guide] recording offer failed", err));
+      },
       afterSave: (reply) => {
         // A reply ending in a follow-up suggestion isn't cached: served
         // later, it would ask again out of rhythm.
         if (followUp && endsWithQuestion(reply)) {
           console.log("[guide] cache store skipped: follow-up suggestion");
+          return;
+        }
+        // nor one that offers a clip or uses a clip's script: for another
+        // visitor that would retell a story before it's offered
+        if (usedClips) {
+          console.log("[guide] cache store skipped: recorded clip");
           return;
         }
 
@@ -424,7 +482,7 @@ export const handleGuideWebhook: ActionFunction = async (args) => {
     Sentry.captureException(err);
     return new Response("Internal server error", { status: 500 });
   }
-};
+}
 
 /**
  * 🤖 streams the answer, then saves the turn before closing the stream (on
@@ -441,6 +499,8 @@ function streamReply(opts: {
     Parameters<typeof saveTurn>[0],
     "userId" | "conversationId" | "history" | "visitorQuery"
   >;
+  /** Awaited before the turn is saved and the stream closes. Must not throw. */
+  beforeClose?: (reply: string) => Promise<void>;
   afterSave?: (reply: string) => void;
 }): Response {
   const { answerPrompt, startMs, loggingDetails } = opts;
@@ -462,6 +522,7 @@ function streamReply(opts: {
         loggingDetails.answer.reply = reply;
         loggingDetails.timing.total_ms = Date.now() - startMs;
 
+        await opts.beforeClose?.(reply);
         await saveTurn({
           ...opts.turn,
           reply,

@@ -53,3 +53,24 @@ export async function appendChatHistory(
     EX: HISTORY_TTL_SECONDS,
   });
 }
+
+/**
+ * Appends one guide-side note to `chat:<user_id>`, e.g. that a recorded
+ * clip was played, so follow-ups ("why did she send them back?") resolve
+ * against it. Throws on a Redis error.
+ */
+export async function appendChatNote(
+  userId: string | undefined,
+  content: string,
+): Promise<void> {
+  if (!userId || !content) return;
+  const history = await getChatHistory(userId);
+  const updated = [
+    ...history,
+    { role: "assistant", content } as AgentChatMessage,
+  ].slice(-MAX_STORED_MESSAGES);
+  const redis = await getRedis();
+  await redis.set(`chat:${userId}`, JSON.stringify(updated), {
+    EX: HISTORY_TTL_SECONDS,
+  });
+}

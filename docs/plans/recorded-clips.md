@@ -325,7 +325,48 @@ estimated from the mp3 size (128 kbps).
 
 ### Phase 2: The guide offers clips
 
-In `app/server/api.agent.guide.webhook.server.ts` and `app/server/guide/`:
+**Status (Dec 12): built and tested locally against the Frick, not
+deployed.** With the minimal phase 3 client on `/preview`. What was built:
+
+- `/api/agent/guide/clips/webhook` (temporary) runs the guide with
+  `{ clips: true }`; `/api/agent/guide/webhook` is unchanged (tested: no clip
+  search, same answer).
+- `retrieval.server.ts`: with `clips`, a clip search over the "here" scope
+  (3 per namespace) shares the embedding and rerank call; hits at or above
+  `CLIP_MIN` (env, default `RERANK_MIN` 0.3) come back as `clips`, never as
+  answer chunks.
+- `guide/clips.server.ts`: per-conversation state in Redis
+  (`clip_state:<conversation_id>`, 6 h: offered, played, pending offer with a
+  10 min window, user id), registry reads through `clip:<clip_id>` (1 h),
+  and the turn logic (`prepareClipTurn`): pending offer → the guide tells
+  the story if the visitor said yes to it here; matching clips already
+  played → their script is a source; else offer the best matching clip not
+  offered or played, with audio in the answer language, if neither of the
+  last two replies ended with a question. A matching clip counts as venue
+  content (decided Dec 12), so it's offered even when nothing else matched.
+- `prompt.server.ts`: the offer instruction (teaser, length in words, "the
+  whole story" when the answer already touched on it) replaces the
+  follow-up suggestion; heard and offered clips go in SOURCES as RECORDED
+  STORY sections (the turn counts as grounded).
+- The offer is recorded only if the reply really ends with a question
+  (`details.clips.offer_made`), before the turn is saved. Replies that offer
+  or use a clip aren't cached.
+- `/api/clip/offer` (takes the pending offer: mp3 URL, title, length) and
+  `/api/clip/played` (records the play, adds a chat-history note "(Played
+  the recorded story …)"); both act only on a clip offered in that
+  conversation. `/preview`'s `play_clip` uses them; the hard-coded spike clip
+  is gone.
+- Logging: `details.clips` = candidates (clip id, dense, rerank), heard,
+  pending, offer, skipped reason, offer_made; timing `clips_ms`.
+
+Test results (fake visitor, cleaned up): du Barry questions score 0.95–1.0
+and get the offer in English and Spanish; "what is this room?", "tell me
+about The Meeting", "where is the restroom?", "why are these here and not
+in France?" don't reach 0.3; after playing, "who did she give the
+commission to instead?" is answered from the script; "yes please" sent to
+the guide makes it tell the story itself.
+
+Original design:
 
 - **Clips get their own retrieval pool**, like "elsewhere" and "library"
   (`retrieval.server.ts`):
@@ -346,7 +387,12 @@ In `app/server/api.agent.guide.webhook.server.ts` and `app/server/guide/`:
     offered or played in this conversation (`clip_offered:<conversation_id>`
     set in Redis).
   - Only when `followUpAllowed()` is true; an offer replaces a normal
-    follow-up suggestion that turn.
+    follow-up suggestion that turn. **Decided (Dec 12): a matching clip
+    counts as venue content**, so it can be offered even when the answer
+    found nothing else (e.g. "why did Madame du Barry send them back?" in
+    the Fragonard Room: no other source covers it, and that's when the clip
+    helps most). Only the "neither of the last two replies ended with a
+    question" part of the follow-up rule applies.
   - On offer: write `clip_offer:<conversation_id>` (TTL 10 min) with the
     clip id and the turn's language, and add the clip to
     `clip_offered:<conversation_id>`.
@@ -358,7 +404,12 @@ In `app/server/api.agent.guide.webhook.server.ts` and `app/server/guide/`:
   that object but the clip didn't rank (e.g. by `object_id` match on the
   "here" results)? Start without; check in QA.
 - Replies with an offer are not cached (same as follow-ups).
-- **Gating: a separate webhook URL, no flags.** The production guide tool
+- **Gating: a separate webhook URL, no flags. Temporary:** the clips route,
+  the preview agent and `/preview` only exist while clips are set up and
+  tested. The end state is one guide route and one agent: the main route
+  turns clips on, the clips route and preview agent are retired, and
+  `/preview`'s clip code moves into `/app` (phase 5).
+- **How the separate URL works:** The production guide tool
   (`guide-agent`) is shared by the production and preview agents and stays
   untouched. A new thin route `/api/agent/guide/clips/webhook` calls the same
   guide handler with `{ clips: true }`; the preview agent gets its own copy
@@ -450,8 +501,9 @@ startedAt }`) that the session handlers check:
   (~1 MB per minute played); if it won't fit, move to Pro/Business or
   pay-as-you-go. The CORS policy (CORS-With-Preflight) must stay on whatever
   behavior serves `clips/`.
-- Then point the production agent's guide tool at the clips URL (or move
-  the clips path into the main route), then other venues.
+- Then clean up the temporary split: the main guide route turns clips on,
+  the clips route and the preview agent are retired, `/preview`'s clip code
+  moves into `/app`, and the production agent gets `play_clip`.
 
 ### Phase 6 (later)
 

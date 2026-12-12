@@ -29,8 +29,10 @@ import {
 import type { loader } from "./loader";
 import { ClipPlayer } from "./ClipPlayer";
 import {
-  SPIKE_CLIP,
+  CLIP_LINES,
   CLIP_GAIN,
+  takeClipOffer,
+  reportClipPlayed,
   ClipAudio,
   unlockAudioContext,
   clipLanguage,
@@ -46,6 +48,7 @@ type ClipResult = "finished" | "stopped" | "error";
 
 /** How a session after a clip starts (clip spike). */
 type ClipResume = {
+  clipId: string;
   conversationId?: string;
   language: ClipLanguage;
   firstMessage: string;
@@ -251,7 +254,7 @@ const ParentComponent: React.FC = () => {
   const conversationRef = useRef<ReturnType<typeof useConversation>>();
 
   /*
-   * Clip spike (docs/plans/recorded-clips.md, phase 0). While a clip plays
+   * Recorded clips (docs/plans/recorded-clips.md). While a clip plays
    * there is no ElevenLabs session: play_clip ends the session and the mp3
    * plays through Web Audio, boosted (the page keeps the mic so iOS doesn't
    * ask again, which keeps iOS in quiet call mode); when the clip ends (or
@@ -262,6 +265,8 @@ const ParentComponent: React.FC = () => {
   const appConversationIdRef = useRef<string | null>(null);
   // the clip playing now; set before the session ends
   const clipRef = useRef<{
+    clipId: string;
+    kind: string;
     title: string;
     language: ClipLanguage;
     waitTimedOut: boolean;
@@ -271,6 +276,8 @@ const ParentComponent: React.FC = () => {
   } | null>(null);
   // the clip that just ended, until the resumed session connects
   const resumeRef = useRef<{
+    clipId: string;
+    kind: string;
     title: string;
     language: ClipLanguage;
     result: ClipResult;
@@ -298,16 +305,30 @@ const ParentComponent: React.FC = () => {
 
   const conversation = useConversation({
     clientTools: {
-      // non-blocking client tool on the preview agent: "play the clip"
+      // non-blocking client tool on the preview agent: "play the clip the
+      // guide just offered"
       play_clip: async (params: Record<string, unknown> = {}) => {
         if (clipRef.current) return;
-        const language = clipLanguage(params.language);
+        const appConversationId = appConversationIdRef.current;
+        let offer: Awaited<ReturnType<typeof takeClipOffer>> = null;
+        let offerError: string | null = null;
+        try {
+          offer = appConversationId
+            ? await takeClipOffer(appConversationId)
+            : null;
+        } catch (error) {
+          offerError = error instanceof Error ? error.message : String(error);
+        }
         step("clip requested", {
-          clip_id: SPIKE_CLIP.clip_id,
-          language,
+          clip_id: offer?.clip_id ?? null,
+          language: offer?.language ?? null,
           language_arg: params.language ?? null,
           conversation_id: conversationIdRef.current,
+          ...(offerError && { error: offerError }),
         });
+        // nothing offered (or already taken): the session carries on
+        if (!offer || clipRef.current) return;
+        const language = clipLanguage(offer.language);
         clipCtxRef.current ??= new AudioContext();
         const audio = new ClipAudio(clipCtxRef.current);
         audio.onended = () => endClipRef.current?.("finished");
@@ -315,7 +336,7 @@ const ParentComponent: React.FC = () => {
         // download and decode while the agent finishes its "Here it is";
         // resolves to the error if it fails
         clipLoadRef.current = audio
-          .load(SPIKE_CLIP.url[language])
+          .load(offer.url)
           .then(() => null)
           .catch((error: unknown) => error);
         const waitTimedOut = await waitForQuiet(
@@ -325,14 +346,16 @@ const ParentComponent: React.FC = () => {
         releaseMic(micHoldRef.current);
         micHoldRef.current = await holdMic();
         clipRef.current = {
-          title: SPIKE_CLIP.title[language],
+          clipId: offer.clip_id,
+          kind: offer.kind,
+          title: offer.title,
           language,
           waitTimedOut,
           disconnectedAt: null,
           startedAt: null,
         };
         setClip({
-          title: SPIKE_CLIP.title[language],
+          title: offer.title,
           language,
           needsTap: false,
         });
@@ -370,12 +393,12 @@ const ParentComponent: React.FC = () => {
         event_message: "New Conversation",
         event_details: {
           user_id: user_profile.user_id,
-          ...(resumed && { resumed_after_clip: SPIKE_CLIP.clip_id }),
+          ...(resumed && { resumed_after_clip: resumed.clipId }),
         },
       });
       if (resumed) {
         step("clip resumed", {
-          clip_id: SPIKE_CLIP.clip_id,
+          clip_id: resumed.clipId,
           // clip end -> agent connected
           resume_connect_ms: Date.now() - resumed.endedAt,
           mic_hold: micState(micHoldRef.current),
@@ -412,7 +435,7 @@ const ParentComponent: React.FC = () => {
           // user = the visitor (or the app) ended it; agent = ElevenLabs
           // closed it; error = the connection failed
           reason: details.reason,
-          ...(forClip && { for_clip: SPIKE_CLIP.clip_id }),
+          ...(forClip && { for_clip: clipRef.current?.clipId }),
           ...(details.reason === "error" && { message: details.message }),
           ...(details.reason === "agent" && {
             close_code: details.context?.code,
@@ -558,7 +581,7 @@ const ParentComponent: React.FC = () => {
           start_language: sessionLanguage ?? null,
           first_message: firstMessage ?? null,
           voice_id: voiceId,
-          ...(resume && { resumed_after_clip: SPIKE_CLIP.clip_id }),
+          ...(resume && { resumed_after_clip: resume.clipId }),
         });
         // returns right away; connection, failure and the rest arrive through
         // the callbacks above (onConnect / onError / onDisconnect)
@@ -635,7 +658,7 @@ const ParentComponent: React.FC = () => {
       ? Math.round((Date.now() - playing.startedAt) / 1000)
       : 0;
     step("clip ended", {
-      clip_id: SPIKE_CLIP.clip_id,
+      clip_id: playing.clipId,
       result,
       listened_s: listenedS,
       duration_s: audio?.duration ? Math.round(audio.duration) : null,
@@ -646,14 +669,24 @@ const ParentComponent: React.FC = () => {
       event_message: playing.title,
       event_details: {
         user_id: user_profile.user_id,
-        clip_id: SPIKE_CLIP.clip_id,
-        kind: SPIKE_CLIP.kind,
+        clip_id: playing.clipId,
+        kind: playing.kind,
         language: playing.language,
         result,
         listened_s: listenedS,
         conversation_id: appConversationIdRef.current,
       },
     });
+    // the guide uses its text for follow-ups and won't offer it again
+    if (result !== "error" && appConversationIdRef.current) {
+      reportClipPlayed({
+        conversation_id: appConversationIdRef.current,
+        clip_id: playing.clipId,
+        language: playing.language,
+        result,
+        listened_s: listenedS,
+      });
+    }
     resumeRef.current = { ...playing, result, listenedS, endedAt: Date.now() };
     clipRef.current = null;
     setClip(null);
@@ -661,11 +694,12 @@ const ParentComponent: React.FC = () => {
     setButtonMode("disconnected");
     connectStartRef.current = Date.now();
     void startConversationRef.current?.({
+      clipId: playing.clipId,
       conversationId: appConversationIdRef.current ?? undefined,
       language: playing.language,
       firstMessage: (result === "error"
-        ? SPIKE_CLIP.failedLine
-        : SPIKE_CLIP.resumeLine)[playing.language],
+        ? CLIP_LINES.failedLine
+        : CLIP_LINES.resumeLine)[playing.language],
     });
   };
   endClipRef.current = endClip;
@@ -713,7 +747,7 @@ const ParentComponent: React.FC = () => {
     playing.startedAt = Date.now();
     setClip((c) => c && { ...c, needsTap: false });
     step("clip started", {
-      clip_id: SPIKE_CLIP.clip_id,
+      clip_id: playing.clipId,
       language: playing.language,
       source,
       gain,
@@ -1038,8 +1072,8 @@ const ParentComponent: React.FC = () => {
       {clip && (
         <ClipPlayer
           title={clip.title}
-          stopLabel={SPIKE_CLIP.stop[clip.language]}
-          playLabel={SPIKE_CLIP.play[clip.language]}
+          stopLabel={CLIP_LINES.stop[clip.language]}
+          playLabel={CLIP_LINES.play[clip.language]}
           needsTap={clip.needsTap}
           onPlay={() => {
             // inside the tap: lets the context start

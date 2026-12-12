@@ -35,11 +35,19 @@ import type { LocationContext } from "./location.server";
 // Recorded clips (`chunk_type: clip`, docs/plans/recorded-clips.md) are
 // excluded from every pool: their text is offered as audio, never used to
 // answer, so the guide can't retell a story and then offer to play it.
+// With `clips: true` (the clips webhook) a separate clip search over the
+// "here" scope runs alongside, reranked with the rest, and its hits come
+// back as `clips`: offer candidates (clips.server.ts), never in `chunks`.
 
 type Match = ScoredPineconeRecord<RecordMetadata>;
 
-export type RetrievalPool = "here" | "elsewhere" | "library";
-export type RetrievalSearch = "general" | "visual" | "elsewhere" | "library";
+export type RetrievalPool = "here" | "elsewhere" | "library" | "clip";
+export type RetrievalSearch =
+  | "general"
+  | "visual"
+  | "elsewhere"
+  | "library"
+  | "clip";
 
 export type RetrievedChunk = {
   id: string;
@@ -58,6 +66,8 @@ export type RetrievedChunk = {
 export type RetrievalResult = {
   /** Chunks for the answering model, best first. May be empty. */
   chunks: RetrievedChunk[];
+  /** Clips matching the question (above CLIP_MIN), best first. Empty unless `clips`. */
+  clips: RetrievedChunk[];
   /** Every candidate that went to the reranker, with scores, for logging. */
   candidates: RetrievedChunk[];
   filter: Record<string, any>;
@@ -70,6 +80,7 @@ export type RetrievalResult = {
     visual_raw: number;
     elsewhere_raw: number;
     library_raw: number;
+    clip_raw: number;
     candidates: number;
     final: number;
   };
@@ -116,6 +127,16 @@ const ELSEWHERE_TOP_K = 4;
 
 /** Candidates per namespace for the shared-library search. */
 const LIBRARY_TOP_K = 4;
+
+/** Candidates per namespace for the clip search. */
+const CLIP_TOP_K = 3;
+
+/**
+ * Minimum rerank score for a clip to be offered. Starts at RERANK_MIN;
+ * calibrate from the clip candidates logged on clips turns. Override with
+ * the CLIP_MIN env var.
+ */
+export const CLIP_MIN = Number(process.env.CLIP_MIN ?? RERANK_MIN);
 
 /** Max "here" chunks passed to the answering model. */
 const FINAL_N = 5;
@@ -222,6 +243,8 @@ export function buildLibraryFilter(
 export async function retrieveChunks(opts: {
   searchQuery: string;
   location: LocationContext;
+  /** Also search for recorded clips to offer (the clips webhook). */
+  clips?: boolean;
 }): Promise<RetrievalResult> {
   const index = pc.index(INDEX);
   const filter = withoutClips(buildHereFilter(opts.location));
@@ -230,6 +253,9 @@ export async function retrieveChunks(opts: {
   const library0 = buildLibraryFilter(opts.location);
   const libraryFilter = library0 && withoutClips(library0);
   // already excludes clips: only visual descriptions
+  const clipFilter = {
+    $and: [buildHereFilter(opts.location), { chunk_type: { $eq: "clip" } }],
+  };
   const visualFilter = {
     $and: [
       buildHereFilter(opts.location),
@@ -250,7 +276,7 @@ export async function retrieveChunks(opts: {
       .query({ vector, topK, includeMetadata: true, filter: f })
       .then((res) => res.matches.map((m) => ({ ns, m })));
 
-  const [general, visual, elsewhere, library] = await Promise.all([
+  const [general, visual, elsewhere, library, clip] = await Promise.all([
     Promise.all(NAMESPACES.map((ns) => query(ns, GENERAL_TOP_K, filter))).then(
       (r) => r.flat(),
     ),
@@ -265,6 +291,11 @@ export async function retrieveChunks(opts: {
     libraryFilter
       ? Promise.all(
           NAMESPACES.map((ns) => query(ns, LIBRARY_TOP_K, libraryFilter)),
+        ).then((r) => r.flat())
+      : Promise.resolve([]),
+    opts.clips
+      ? Promise.all(
+          NAMESPACES.map((ns) => query(ns, CLIP_TOP_K, clipFilter)),
         ).then((r) => r.flat())
       : Promise.resolve([]),
   ]);
@@ -299,6 +330,8 @@ export async function retrieveChunks(opts: {
   // the filters are disjoint, so an elsewhere chunk is never also "here"
   elsewhere.forEach(({ ns, m }) => add("elsewhere", ns, m, "elsewhere"));
   library.forEach(({ ns, m }) => add("library", ns, m, "library"));
+  // clip chunks never match the other filters
+  clip.forEach(({ ns, m }) => add("clip", ns, m, "clip"));
 
   const candidates = [...byId.values()].filter(
     (c) => c.dense >= DENSE_FLOOR && typeof c.metadata.text === "string",
@@ -309,6 +342,7 @@ export async function retrieveChunks(opts: {
     visual_raw: visual.length,
     elsewhere_raw: elsewhere.length,
     library_raw: library.length,
+    clip_raw: clip.length,
     candidates: candidates.length,
     final: 0,
   };
@@ -316,6 +350,7 @@ export async function retrieveChunks(opts: {
   if (candidates.length === 0) {
     return {
       chunks: [],
+      clips: [],
       candidates,
       filter,
       elsewhereFilter,
@@ -347,9 +382,13 @@ export async function retrieveChunks(opts: {
     const chunks = selectPools(
       candidates.filter((c) => (c.rerank ?? 0) >= RERANK_MIN),
     );
+    const clips = candidates.filter(
+      (c) => c.pool === "clip" && (c.rerank ?? 0) >= CLIP_MIN,
+    );
 
     return {
       chunks,
+      clips,
       candidates,
       filter,
       elsewhereFilter,
@@ -366,9 +405,13 @@ export async function retrieveChunks(opts: {
     const chunks = selectPools(
       candidates.filter((c) => c.dense >= FALLBACK_DENSE_FLOOR),
     );
+    const clips = candidates.filter(
+      (c) => c.pool === "clip" && c.dense >= FALLBACK_DENSE_FLOOR,
+    );
 
     return {
       chunks,
+      clips,
       candidates,
       filter,
       elsewhereFilter,

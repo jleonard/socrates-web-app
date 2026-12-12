@@ -2,6 +2,7 @@ import type { RecordMetadata } from "@pinecone-database/pinecone";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import type { AgentChatMessage } from "~/types";
 import type { LocationContext } from "./location.server";
+import type { ClipOffer, ClipSource } from "./clips.server";
 import type { RetrievedChunk } from "./retrieval.server";
 import { differentWords } from "./search.query.server";
 
@@ -168,6 +169,43 @@ const FOLLOWUP_INSTRUCTION = `End this reply with one short follow-up suggestion
 Make it specific and easy to say yes to, for example "Want to hear how Effie was found?" Vary the wording. If no topic passes every check, end without one.`;
 
 /**
+ * Recorded clips (clips webhook only, clips.server.ts). An offer replaces
+ * the follow-up suggestion; the reply must end with it, since the offer is
+ * recorded for play_clip.
+ */
+function clipOfferInstruction(offer: ClipOffer, grounded: boolean): string {
+  const kind = offer.kind === "story" ? "story" : "recording";
+  return `This venue has a recorded ${kind} on this topic: "${offer.title}", about ${offer.teaser}, ${offer.minutes} minute${offer.minutes === 1 ? "" : "s"} long. Answer the question as usual, then end your reply with one short sentence offering to play it, as a yes/no question, for example "There's a ${minutesWord(offer.minutes)}-minute recorded ${kind} about ${offer.teaser}. Would you like to hear it?" Say it's recorded. If your answer already touched on what it's about, offer it as the full story ("There's a two-minute recorded story that tells the whole thing…"), not as if it were new. Write the length in words ("two-minute"). Don't retell it, and don't add any other question or suggestion.${
+    grounded
+      ? ""
+      : ` If you have little else on the question, say so briefly and offer the recording: it is this venue's own content about it, so don't say the topic isn't covered here.`
+  }`;
+}
+
+/** "two" for 2, for the example sentence (the model writes it in the reply's language). */
+function minutesWord(n: number): string {
+  return (
+    [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+    ][n - 1] ?? String(n)
+  );
+}
+
+/** The last reply offered a clip; the agent sent the visitor's answer here. */
+function clipOfferedInstruction(clip: ClipSource): string {
+  return `Your last reply offered to play the recorded story "${clip.title}". If the visitor is accepting it, it can't be played right now: say so in a few words and tell the story yourself from the RECORDED STORY YOU OFFERED section, in up to six sentences. If they are saying no or asking something else, ignore that section and answer as usual.`;
+}
+
+/**
  * grounded = retrieval returned chunks; general = it returned none; open =
  * the general place, where nothing is retrieved (OPEN_SYSTEM_PROMPT).
  */
@@ -196,11 +234,23 @@ export function buildAnswerPrompt(opts: {
   followUp: boolean;
   /** The general place: no venue, answer from general knowledge. */
   open?: boolean;
+  /** Recorded clips (clips webhook only). */
+  clips?: {
+    /** Matching clips the visitor has heard: sources. */
+    heard: ClipSource[];
+    /** The clip the last reply offered, in case the visitor accepts it. */
+    offered: ClipSource | null;
+    /** The clip to offer at the end of this reply. */
+    offer: ClipOffer | null;
+  };
 }): AnswerPrompt {
   const { chunks, venueContext, location } = opts;
+  const heardClips = opts.clips?.heard ?? [];
+  const offeredClip = opts.clips?.offered ?? null;
+  const offer = opts.clips?.offer ?? null;
   const mode: AnswerMode = opts.open
     ? "open"
-    : chunks.length > 0
+    : chunks.length > 0 || heardClips.length > 0 || offeredClip
       ? "grounded"
       : "general";
 
@@ -295,6 +345,20 @@ export function buildAnswerPrompt(opts: {
       `## BACKGROUND (general reference, not claims about what is on display)\n${backgroundTexts.join("\n\n")}`,
     );
   }
+  // the venue's own recorded clips: their script, as venue content
+  for (const clip of heardClips) {
+    blocks.push(
+      `## RECORDED STORY THE VISITOR HAS HEARD: "${clip.title}" (they listened to it; answer follow-ups from it, without retelling it)\n${clip.text}`,
+    );
+  }
+  if (
+    offeredClip &&
+    !heardClips.some((c) => c.clip_id === offeredClip.clip_id)
+  ) {
+    blocks.push(
+      `## RECORDED STORY YOU OFFERED: "${offeredClip.title}" (use only if the visitor accepted it)\n${offeredClip.text}`,
+    );
+  }
 
   const messages: ChatCompletionMessageParam[] = [
     {
@@ -323,7 +387,12 @@ export function buildAnswerPrompt(opts: {
         : mode === "grounded"
           ? GROUNDED_INSTRUCTION
           : null,
-      opts.followUp && mode === "grounded" ? FOLLOWUP_INSTRUCTION : null,
+      offeredClip ? clipOfferedInstruction(offeredClip) : null,
+      offer
+        ? clipOfferInstruction(offer, mode === "grounded")
+        : opts.followUp && mode === "grounded"
+          ? FOLLOWUP_INSTRUCTION
+          : null,
       languageInstruction(opts.language),
     ]
       .filter(Boolean)
