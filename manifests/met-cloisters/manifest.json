@@ -1,0 +1,723 @@
+{
+  "manifest_version": 1,
+  "status": "draft",
+  "prepared": "2026-12-08",
+  "updated": "2026-12-08",
+  "place": {
+    "name": "The Met Cloisters",
+    "city": "New York",
+    "address": "99 Margaret Corbin Drive, Fort Tryon Park, New York, NY",
+    "place_id": "met-cloisters",
+    "content_language": "en",
+    "staging_folder": "/wonderway rag/places/_met-cloisters",
+    "live_folder": "/wonderway rag/places/met-cloisters",
+    "notes": "place_id taken from the folder you created (places/met-cloisters). Rooms are Dropbox-defined; only the Place is a Strapi entry, made at go-live."
+  },
+  "go_live": {
+    "rooms_in_dropbox": true,
+    "strapi_note": "Only the Place lives in Strapi (content language, place prompt and greeting, hours, mispronunciations). The 19 rooms are Dropbox-defined (each room folder's metadata.json sets its exhibition_id). Create the Place at go-live: saving it writes its content into Pinecone.",
+    "steps": [
+      "Confirm the source decisions and the room grouping (gallery names marked inferred).",
+      "Create the Strapi Place (place_id met-cloisters) with prompt and greeting.",
+      "Add the mispronunciations below.",
+      "Rename _met-cloisters to met-cloisters (or move its contents into the existing empty met-cloisters folder), and publish the new libraries from _library.",
+      "After the next ingest runs: 19 rows in location_relationships with parent met-cloisters and source dropbox; try the guide with ?place=<room id>."
+    ],
+    "mispronunciations": [
+      "Cuxa",
+      "Fuentidueña",
+      "Saint-Guilhem-le-Désert",
+      "Bonnefont",
+      "Comminges",
+      "Pontaut",
+      "Langon",
+      "Froville",
+      "Trie",
+      "Boppard",
+      "Mérode",
+      "Campin",
+      "Jeanne d'Evreux",
+      "Belles Heures",
+      "Jean de Berry",
+      "Beatus",
+      "Ermengol",
+      "Urgell",
+      "Moutiers-Saint-Jean",
+      "Reugny",
+      "Riemenschneider",
+      "Voragine"
+    ]
+  },
+  "stats": [
+    {
+      "value": "1,097",
+      "label": "objects on view at the Cloisters (Met CC0 data), galleries 1–23"
+    },
+    {
+      "value": "1,092",
+      "label": "with Met CC0 photos (~2,100 images at 3 per object)"
+    },
+    {
+      "value": "19",
+      "label": "rooms from 23 gallery numbers, three of them cloister gardens"
+    },
+    {
+      "value": "11",
+      "label": "new shared libraries, plus 3 reused"
+    }
+  ],
+  "findings": [
+    {
+      "title": "The Met's data and images are open.",
+      "body": "Unlike the Frick, the Met publishes object data under CC0, and photos of public-domain works too. Each record carries a gallery number, so objects are placed in rooms automatically (no placements.json)."
+    },
+    {
+      "title": "The Cloisters department isn't the Cloisters building.",
+      "body": "About 55 objects from the department hang at Fifth Avenue (galleries 300–307 and others), including the Antioch Chalice. pull.json keeps galleries 1–23 only."
+    },
+    {
+      "title": "The Met's writing still needs a deal.",
+      "body": "Open Access covers data and images, not label text, essays or the audio guide. The Met is outreach target #1 (terms still to be read: the page rate-limited us)."
+    },
+    {
+      "title": "Wikipedia is thin per object.",
+      "body": "Only 10 on-view objects link to an English article. The big ones missing a link (Cloisters Cross, Belles Heures, the Unicorn panels, the Fuentidueña apse) are added as room articles."
+    },
+    {
+      "title": "Hard history, stated plainly.",
+      "body": "Barnard bought architecture out of French villages, and France tightened its export protections partly in response. Rockefeller Jr.'s fortune comes with Ludlow (1914). The Fuentidueña apse is a loan from Spain. The Cloisters Cross was bought in 1963 from Ante Topić Mimara, whose account of its origin has been questioned. The guide gives these as facts, not as a triumph of collecting."
+    }
+  ],
+  "exhibitions": [
+    {
+      "id": "mc-romanesque-hall",
+      "name": "Romanesque Hall",
+      "met_galleries": [
+        "1"
+      ],
+      "folder": "exhibitions/romanesque-hall",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-christian-iconography"
+      ],
+      "on_view": 24,
+      "notes": "Doorways from Moutiers-Saint-Jean and Reugny; Spanish Romanesque sculpture."
+    },
+    {
+      "id": "mc-fuentiduena-chapel",
+      "name": "Fuentidueña Chapel",
+      "met_galleries": [
+        "2"
+      ],
+      "folder": "exhibitions/fuentiduena-chapel",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-christian-iconography"
+      ],
+      "on_view": 13,
+      "notes": "The apse from San Martín at Fuentidueña is a long-term loan from Spain (since 1957), so it is not in the Met's collection data: its Wikipedia article goes in the room folder."
+    },
+    {
+      "id": "mc-saint-guilhem-cloister",
+      "name": "Saint-Guilhem Cloister",
+      "met_galleries": [
+        "3"
+      ],
+      "folder": "exhibitions/saint-guilhem-cloister",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-medieval-monasticism"
+      ],
+      "on_view": 187,
+      "notes": "Indoor cloister: 164 capitals and sculptures from Saint-Guilhem-le-Désert, plus 21 reproductions."
+    },
+    {
+      "id": "mc-langon-chapel",
+      "name": "Langon Chapel",
+      "met_galleries": [
+        "4"
+      ],
+      "folder": "exhibitions/langon-chapel",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-christian-iconography"
+      ],
+      "on_view": 16,
+      "notes": "Chapel from Notre-Dame-du-Bourg at Langon; the Enthroned Virgin and Child (Autun)."
+    },
+    {
+      "id": "mc-pontaut-chapter-house",
+      "name": "Pontaut Chapter House",
+      "met_galleries": [
+        "5",
+        "6"
+      ],
+      "folder": "exhibitions/pontaut-chapter-house",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-medieval-monasticism"
+      ],
+      "on_view": 2,
+      "notes": "Chapter house from Notre-Dame-de-Pontaut. Gallery 5 (one window) is merged in. No Wikipedia article for Pontaut."
+    },
+    {
+      "id": "mc-cuxa-cloister",
+      "name": "Cuxa Cloister and Garden",
+      "met_galleries": [
+        "7"
+      ],
+      "folder": "exhibitions/cuxa-cloister",
+      "libraries": [
+        "lib-romanesque-art",
+        "lib-medieval-monasticism",
+        "lib-medieval-gardens-plants"
+      ],
+      "on_view": 147,
+      "notes": "Garden room (decided 2026-12-07). Capitals from Saint-Michel-de-Cuxa; the garth garden around a fountain."
+    },
+    {
+      "id": "mc-early-gothic-hall",
+      "name": "Early Gothic Hall",
+      "met_galleries": [
+        "8"
+      ],
+      "folder": "exhibitions/early-gothic-hall",
+      "libraries": [
+        "lib-gothic-art",
+        "lib-stained-glass",
+        "lib-christian-iconography"
+      ],
+      "on_view": 56,
+      "notes": "34 stained glass panels; 5 Met highlights."
+    },
+    {
+      "id": "mc-gothic-chapel",
+      "name": "Gothic Chapel",
+      "met_galleries": [
+        "9"
+      ],
+      "folder": "exhibitions/gothic-chapel",
+      "libraries": [
+        "lib-gothic-art",
+        "lib-stained-glass",
+        "lib-medieval-europe"
+      ],
+      "on_view": 62,
+      "notes": "Tombs of the counts of Urgell and a d'Aluye knight; 48 glass panels."
+    },
+    {
+      "id": "mc-boppard-room",
+      "name": "Boppard Room",
+      "met_galleries": [
+        "10"
+      ],
+      "folder": "exhibitions/boppard-room",
+      "libraries": [
+        "lib-stained-glass",
+        "lib-gothic-art",
+        "lib-medieval-treasury"
+      ],
+      "on_view": 122,
+      "notes": "Stained glass from the Carmelite church at Boppard (86 panels); Spanish lusterware."
+    },
+    {
+      "id": "mc-bonnefont-cloister",
+      "name": "Bonnefont Cloister and Herb Garden",
+      "met_galleries": [
+        "11"
+      ],
+      "folder": "exhibitions/bonnefont-cloister",
+      "libraries": [
+        "lib-medieval-gardens-plants",
+        "lib-medieval-monasticism",
+        "lib-gothic-art"
+      ],
+      "on_view": 53,
+      "notes": "Garden room. Double capitals from Bonnefont-en-Comminges; the herb garden (plants with documented medieval uses). No Wikipedia article for Bonnefont Abbey."
+    },
+    {
+      "id": "mc-trie-cloister",
+      "name": "Trie Cloister and Garden",
+      "met_galleries": [
+        "12"
+      ],
+      "folder": "exhibitions/trie-cloister",
+      "libraries": [
+        "lib-medieval-gardens-plants",
+        "lib-bestiaries-and-unicorn-lore",
+        "lib-gothic-art"
+      ],
+      "on_view": 115,
+      "notes": "Garden room, planted with plants seen in the Unicorn Tapestries; linked to that room."
+    },
+    {
+      "id": "mc-gallery-13",
+      "name": "Manuscripts and Private Devotion",
+      "met_galleries": [
+        "13"
+      ],
+      "folder": "exhibitions/gallery-13",
+      "libraries": [
+        "lib-medieval-manuscripts",
+        "lib-christian-iconography"
+      ],
+      "on_view": 57,
+      "notes": "Name inferred: the Belles Heures, the Hours of Jeanne d'Evreux, the Cloisters Apocalypse, the playing cards, small devotional carvings."
+    },
+    {
+      "id": "mc-treasury",
+      "name": "Treasury",
+      "met_galleries": [
+        "14"
+      ],
+      "folder": "exhibitions/treasury",
+      "libraries": [
+        "lib-medieval-treasury",
+        "lib-limoges-enamels",
+        "lib-medieval-manuscripts",
+        "lib-christian-iconography"
+      ],
+      "on_view": 86,
+      "notes": "14 Met highlights: the Cloisters Cross, ivories, enamels, reliquaries, the Cloisters Hebrew Bible."
+    },
+    {
+      "id": "mc-gallery-16",
+      "name": "Late Gothic Sculpture",
+      "met_galleries": [
+        "15",
+        "16"
+      ],
+      "folder": "exhibitions/gallery-16",
+      "libraries": [
+        "lib-gothic-art",
+        "lib-christian-iconography",
+        "lib-medieval-treasury"
+      ],
+      "on_view": 47,
+      "notes": "Name inferred. Burg Weiler Altarpiece, Spanish lusterware, late Gothic sculpture. Gallery 15 (a window and one panel) merged in."
+    },
+    {
+      "id": "mc-unicorn-tapestries",
+      "name": "Unicorn Tapestries",
+      "met_galleries": [
+        "17"
+      ],
+      "folder": "exhibitions/unicorn-tapestries",
+      "libraries": [
+        "lib-medieval-tapestry",
+        "lib-bestiaries-and-unicorn-lore",
+        "lib-medieval-gardens-plants"
+      ],
+      "on_view": 23,
+      "notes": "The seven Unicorn Tapestries."
+    },
+    {
+      "id": "mc-nine-heroes",
+      "name": "Nine Heroes Tapestries",
+      "met_galleries": [
+        "18"
+      ],
+      "folder": "exhibitions/nine-heroes",
+      "libraries": [
+        "lib-medieval-tapestry",
+        "lib-medieval-europe"
+      ],
+      "on_view": 12,
+      "notes": "The Heroes Tapestries (Julius Caesar, Arthur and others)."
+    },
+    {
+      "id": "mc-merode-room",
+      "name": "Mérode Room",
+      "met_galleries": [
+        "19"
+      ],
+      "folder": "exhibitions/merode-room",
+      "libraries": [
+        "lib-northern-renaissance-painting",
+        "lib-christian-iconography"
+      ],
+      "on_view": 34,
+      "notes": "The Annunciation Triptych (Mérode Altarpiece), workshop of Robert Campin, in a room furnished as a domestic interior."
+    },
+    {
+      "id": "mc-late-gothic-hall",
+      "name": "Late Gothic Hall",
+      "met_galleries": [
+        "20"
+      ],
+      "folder": "exhibitions/late-gothic-hall",
+      "libraries": [
+        "lib-gothic-art",
+        "lib-christian-iconography"
+      ],
+      "on_view": 31,
+      "notes": "Flamboyant windows from Sens; Spanish and German sculpture and altarpieces."
+    },
+    {
+      "id": "mc-froville-arcade",
+      "name": "Froville Arcade",
+      "met_galleries": [
+        "21",
+        "23"
+      ],
+      "folder": "exhibitions/froville-arcade",
+      "libraries": [
+        "lib-gothic-art",
+        "lib-medieval-monasticism"
+      ],
+      "on_view": 10,
+      "notes": "Arcade from the priory of Froville (identification inferred from the objects); gallery 23 (one doorway) merged in."
+    }
+  ],
+  "place_libraries": [
+    "lib-medieval-europe",
+    "lib-medieval-monasticism",
+    "lib-christian-iconography",
+    "lib-artists"
+  ],
+  "libraries": [
+    {
+      "id": "lib-romanesque-art",
+      "name": "Romanesque art and architecture",
+      "covers": "Romanesque art and building, capitals, portals and tympana, apses, Cluny, pilgrimage churches",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Met Fifth Avenue medieval galleries, any medieval venue"
+    },
+    {
+      "id": "lib-gothic-art",
+      "name": "Gothic art and architecture",
+      "covers": "Gothic art and building, Rayonnant and Flamboyant styles, tracery, International Gothic",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Met medieval galleries, cathedrals"
+    },
+    {
+      "id": "lib-medieval-monasticism",
+      "name": "Monastic life",
+      "covers": "Cloisters and what they were for, monasteries, Benedictines and the Rule, Cistercians, canons regular, Premonstratensians, Carmelites, the chapter house, the Liturgy of the Hours",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any abbey or monastery"
+    },
+    {
+      "id": "lib-medieval-manuscripts",
+      "name": "Medieval manuscripts",
+      "covers": "Illuminated manuscripts, books of hours, psalters, Beatus Apocalypses, the Limbourg brothers, Jean Pucelle, grisaille, vellum, marginalia",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Morgan Library, Met"
+    },
+    {
+      "id": "lib-medieval-tapestry",
+      "name": "Medieval tapestry",
+      "covers": "Tapestry weaving, millefleur, Arras and the Netherlandish workshops, the Nine Worthies",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Met European decorative arts"
+    },
+    {
+      "id": "lib-stained-glass",
+      "name": "Stained glass",
+      "covers": "Stained glass making, silver stain, grisaille glass, roundels",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Churches, Met"
+    },
+    {
+      "id": "lib-medieval-treasury",
+      "name": "Treasury and decorative arts",
+      "covers": "Reliquaries, ivory carving, champlevé enamel, aquamanilia, chalices, Byzantine art, Gothic boxwood miniatures, Hispano-Moresque lusterware",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Met medieval galleries"
+    },
+    {
+      "id": "lib-christian-iconography",
+      "name": "Christian iconography and saints",
+      "covers": "How to read medieval images: Christian symbolism, saints and their attributes, the Annunciation, Adoration of the Magi, Crucifixion, Lamentation, Seat of Wisdom, Last Judgment, typology; the Golden Legend (Caxton/Ellis, 1900) as the source the artists drew on",
+      "sources": [
+        "wikipedia-en",
+        "golden-legend"
+      ],
+      "reuse": "Every museum with European art (Frick, Met)"
+    },
+    {
+      "id": "lib-medieval-gardens-plants",
+      "name": "Medieval gardens and plants",
+      "covers": "The hortus conclusus, physic gardens, the Capitulare de villis, mandrake, herbals, medieval medicine and the four humors",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Botanical gardens, other cloister gardens"
+    },
+    {
+      "id": "lib-bestiaries-and-unicorn-lore",
+      "name": "Bestiaries and unicorn lore",
+      "covers": "Bestiaries, the Physiologus, the unicorn in legend and religion, narwhal tusks sold as unicorn horn, the Lady and the Unicorn tapestries (Paris) for comparison",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any venue with medieval animals"
+    },
+    {
+      "id": "lib-medieval-europe",
+      "name": "Medieval Europe",
+      "covers": "The Middle Ages, the Crusades, pilgrimage and the Camino de Santiago, relics, chivalry, courtly love, the Hundred Years' War",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any medieval venue"
+    },
+    {
+      "id": "lib-northern-renaissance-painting",
+      "name": "Northern Renaissance painting",
+      "covers": "Existing library (Frick): Early Netherlandish painting, van Eyck, Memling and others. Campin comes in through the artists library.",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Shared with the Frick"
+    },
+    {
+      "id": "lib-limoges-enamels",
+      "name": "Limoges enamels",
+      "covers": "Existing library (Frick). Covers the Treasury's champlevé enamels.",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Shared with the Frick"
+    },
+    {
+      "id": "lib-artists",
+      "name": "Artists",
+      "covers": "Existing shared library: one folder per artist credited on an object (Wikidata facts, Wikipedia or Getty ULAN biography). Most Cloisters objects are anonymous, so this adds few artists.",
+      "sources": [
+        "wikidata",
+        "wikipedia-en",
+        "getty-ulan"
+      ],
+      "reuse": "Every venue"
+    }
+  ],
+  "venue_content": [
+    {
+      "folder": "about/history",
+      "scope": "venue",
+      "what": "The Cloisters: Barnard's 1914 museum, Rockefeller's purchase (1925) and gift, the 1938 building, James Rorimer; Ludlow and the export-law context stated plainly",
+      "sources": [
+        "wikipedia-en"
+      ]
+    },
+    {
+      "folder": "about/met-bulletin-*",
+      "scope": "venue",
+      "what": "The Met's own 1925–1930 Bulletin reports on the Cloisters (historical)",
+      "sources": [
+        "met-bulletin"
+      ]
+    },
+    {
+      "folder": "about/collection-overview",
+      "scope": "venue",
+      "what": "Rooms and what's in them, written from the open data",
+      "sources": [
+        "met-open-access"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "met-open-access",
+      "name": "The Met collection API (Open Access data)",
+      "status": "ingest",
+      "license": "CC0",
+      "scope": "object",
+      "gives": "Facts for every object on view at the Cloisters: title, maker, place and date made, medium, dimensions, the Met's subject keywords, gallery number (which places it in a room), accession number, credit line, highlight flag.",
+      "access": "collectionapi.metmuseum.org /v1/objects (the department listing, then one record per object); the puller's Met mode",
+      "volume": "1,097 objects on view (2,349 in the department; about 55 more on view at Fifth Avenue, excluded)",
+      "checked": "2026-12-07",
+      "decision": null
+    },
+    {
+      "id": "met-images",
+      "name": "The Met Open Access images",
+      "status": "ingest",
+      "license": "CC0 (public-domain works only, isPublicDomain checked per object)",
+      "scope": "object",
+      "gives": "Up to 3 photos per object (main view plus other angles), downscaled to 1280px, for the ingest's visual descriptions.",
+      "access": "images.metmuseum.org originals, resized locally",
+      "volume": "1,092 objects with photos; about 2,100 images",
+      "checked": "2026-12-07",
+      "decision": null
+    },
+    {
+      "id": "wikipedia-en",
+      "name": "English Wikipedia",
+      "status": "attrib",
+      "license": "CC BY-SA 4.0",
+      "scope": "venue, object, universal",
+      "gives": "The Cloisters' history, Barnard and Rockefeller, articles for the main works (Unicorn Tapestries, Mérode Altarpiece, Cloisters Cross, Belles Heures, Fuentidueña Apse…) and every topic library.",
+      "access": "Action API, by revision, 1 request/s",
+      "volume": "~130 articles",
+      "checked": "2026-12-08",
+      "decision": null
+    },
+    {
+      "id": "wikidata",
+      "name": "Wikidata",
+      "status": "attrib",
+      "license": "CC0",
+      "scope": "object, universal",
+      "gives": "Links from Met objects and makers to Wikipedia; artist facts. Almost every Cloisters object has an item, but only 10 link to an English article (the Cloisters Cross, Belles Heures and most Unicorn panels don't), so those are added by hand as room articles.",
+      "access": "SPARQL endpoint",
+      "volume": "~1,100 items",
+      "checked": "2026-12-07",
+      "decision": null
+    },
+    {
+      "id": "golden-legend",
+      "name": "The Golden Legend (Jacobus de Voragine, Caxton translation, ed. F. S. Ellis, 1900)",
+      "status": "ingest",
+      "license": "Public domain (US)",
+      "scope": "universal",
+      "gives": "The medieval lives of the saints the artists illustrated: why Saint Lawrence holds a gridiron, Catherine a wheel. Tagged historical.",
+      "access": "Internet Archive TheGoldenLegendV1–V7 (full text)",
+      "volume": "7 volumes, ~3.8 MB of text (~1,700 chunks)",
+      "checked": "2026-12-08",
+      "decision": null
+    },
+    {
+      "id": "met-bulletin",
+      "name": "Bulletin of the Metropolitan Museum of Art, 1925–1930",
+      "status": "ingest",
+      "license": "Public domain (US): published 1930 or earlier",
+      "scope": "venue",
+      "gives": "The Met's own reports from when it bought Barnard's cloisters (1925) and opened them as a branch (1926). Tagged historical.",
+      "access": "Internet Archive (sim_metropolitan-museum-of-art-new-york-bulletin_*)",
+      "volume": "2 issues (July 1925, May 1926); the rest only mention the Cloisters in passing. OCR mixes columns in places.",
+      "checked": "2026-12-08",
+      "decision": null
+    },
+    {
+      "id": "getty-ulan",
+      "name": "Getty Union List of Artist Names",
+      "status": "attrib",
+      "license": "ODC-By 1.0",
+      "scope": "universal",
+      "gives": "Short biographies for artists with no or a thin Wikipedia article.",
+      "access": "Getty SPARQL",
+      "volume": "few",
+      "checked": "2026-11-23",
+      "decision": null
+    },
+    {
+      "id": "met-site",
+      "name": "metmuseum.org text (object descriptions, Cloisters audio guide, Heilbrunn Timeline essays, articles)",
+      "status": "outreach",
+      "license": "Not covered by Open Access; terms not yet read (the page returned HTTP 429)",
+      "scope": "venue, object",
+      "gives": "The best object-level writing: label text, curator essays, the audio guide.",
+      "access": "—",
+      "volume": "—",
+      "checked": "2026-12-08",
+      "decision": null
+    },
+    {
+      "id": "metpublications",
+      "name": "MetPublications (free out-of-print books, incl. Rorimer's Cloisters guides and the Unicorn Tapestries catalogue)",
+      "status": "outreach",
+      "license": "Free to read, no reuse license",
+      "scope": "venue, object",
+      "gives": "Deep catalogue text for the tapestries, the Treasury and the architecture.",
+      "access": "—",
+      "volume": "—",
+      "checked": "2026-12-08",
+      "decision": null
+    },
+    {
+      "id": "smarthistory",
+      "name": "Smarthistory",
+      "status": "outreach",
+      "license": "CC BY-NC-SA (non-commercial)",
+      "scope": "object",
+      "gives": "Essays and videos on the Unicorn Tapestries, the Mérode Altarpiece, the Cuxa cloister.",
+      "access": "—",
+      "volume": "—",
+      "checked": "2026-11-22",
+      "decision": null
+    }
+  ],
+  "outreach": [
+    {
+      "source": "met-site",
+      "name": "The Metropolitan Museum of Art",
+      "why": "Owns the best Cloisters text: object labels, curator essays, the audio guide, MetPublications",
+      "ask": "License label and audio-guide text for the guide, or a partnership for the Cloisters (and later the main building)",
+      "contact": "To find (Open Access / digital partnerships)"
+    },
+    {
+      "source": "metpublications",
+      "name": "MetPublications",
+      "why": "Out-of-print Cloisters catalogues",
+      "ask": "Part of the Met ask",
+      "contact": "Same as above"
+    },
+    {
+      "source": "smarthistory",
+      "name": "Smarthistory",
+      "why": "Good essays on the masterpieces, but non-commercial",
+      "ask": "Commercial license",
+      "contact": "To find"
+    }
+  ],
+  "rate_limits": [
+    {
+      "host": "Met collection API",
+      "policy": "Documented limit is 80 requests/s; we keep to about 1/s because bursts get blocked. Records cached per day."
+    },
+    {
+      "host": "images.metmuseum.org",
+      "policy": "1 request/s; only the 1280px copy is cached."
+    },
+    {
+      "host": "Wikipedia, Wikidata, Internet Archive",
+      "policy": "As for the Frick: 1/s (Wikidata SPARQL 2 s apart), maxlag, backoff, cache by revision."
+    }
+  ],
+  "staging_layout": "/wonderway rag/places/_met-cloisters/\n  _review/manifest.json, manifest.html, pull.json\n  metadata.json   {\"place_id\":\"met-cloisters\",\"place_name\":\"The Met Cloisters\"}\n  libraries.json\n  about/  history/  met-bulletin-…/  collection-overview/\n  exhibitions/\n    cuxa-cloister/  metadata.json  libraries.json  <object>/ (met.md, wikipedia, vision/)\n    … (19 rooms)\n  _unassigned-objects/   ← on view in a gallery no room lists (should be empty)\n/wonderway rag/_library/\n  romanesque-art/ gothic-art/ … christian-iconography/books/TheGoldenLegendV1…7/\n\nTo go live: rename _met-cloisters → met-cloisters and publish the libraries.",
+  "decisions": [
+    {
+      "date": "2026-12-07",
+      "topic": "Gardens",
+      "decision": "One room per garden: Cuxa, Bonnefont, Trie. They are the cloister galleries themselves (7, 11, 12)."
+    },
+    {
+      "date": "2026-12-07",
+      "topic": "Fort Tryon Park",
+      "decision": "A separate venue later; the Cloisters keeps only a short note on the park and the Palisades view."
+    },
+    {
+      "date": "2026-12-07",
+      "topic": "Object source",
+      "decision": "Met collection API (new Met mode in the puller), not Wikidata."
+    },
+    {
+      "date": "2026-12-08",
+      "topic": "place_id",
+      "decision": "met-cloisters, after the folder you created."
+    }
+  ],
+  "open_questions": [
+    "Gallery names are inferred from the objects (no Met floor plan read): check especially galleries 13, 16, 20 and 21.",
+    "Garden plants: add a Wikipedia article per plant in the Bonnefont garden? Needs a plant list (the Met's garden blog is outreach).",
+    "A public-domain herbal (Gerard 1597) exists, but its 16th-century type OCRs badly. Skip for now?",
+    "Room prompts and cards (strapi-copy.json) not drafted yet."
+  ]
+}

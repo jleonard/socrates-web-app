@@ -30,6 +30,9 @@ const HOST_INTERVAL_MS: Record<string, number> = {
   "commons.wikimedia.org": 1000,
   "upload.wikimedia.org": 1000,
   "thumb.wikimedia.org": 1000,
+  // the Met blocks bursts; about 1 request/s is tolerated
+  "collectionapi.metmuseum.org": 1000,
+  "images.metmuseum.org": 1000,
 };
 const DEFAULT_INTERVAL_MS = 1000;
 
@@ -147,10 +150,12 @@ async function fetchWithRetry(
 /**
  * GETs `url` as bytes (images), cached on disk as a raw file next to the
  * JSON cache. Same per-host spacing and retries as politeGet.
+ * `cache: false` skips the disk cache (callers that keep a smaller copy).
  */
-export async function politeGetBinary(url: string): Promise<Buffer> {
+export async function politeGetBinary(url: string, opts: { cache?: boolean } = {}): Promise<Buffer> {
+  const useCache = opts.cache !== false;
   const file = cachePath(url).replace(/\.json$/, ".bin");
-  if (existsSync(file)) {
+  if (useCache && existsSync(file)) {
     stats.cached++;
     return readFileSync(file);
   }
@@ -159,8 +164,10 @@ export async function politeGetBinary(url: string): Promise<Buffer> {
   const run = previous.then(() => fetchWithRetry(url, host, undefined, true));
   hostQueues.set(host, run.catch(() => undefined));
   const body = (await run) as Buffer;
-  mkdirSync(join(file, ".."), { recursive: true });
-  writeFileSync(file, body);
+  if (useCache) {
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, body);
+  }
   return body;
 }
 

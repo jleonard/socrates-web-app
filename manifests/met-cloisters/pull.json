@@ -1,0 +1,236 @@
+{
+  "venue": "met-cloisters",
+  "met": {
+    "department_ids": [
+      7
+    ],
+    "galleries": [
+      "1-23"
+    ],
+    "images_per_object": 3
+  },
+  "object_id_prefix": "mc-",
+  "overview_intro": "The Met Cloisters, in Fort Tryon Park in northern Manhattan, is the branch of the Metropolitan Museum of Art devoted to the art and architecture of medieval Europe. Parts of five medieval cloisters and several chapels and doorways from France and Spain are built into the museum, around three gardens, with about 1,100 works on view, from Romanesque sculpture to the Unicorn Tapestries.",
+  "overview_creators_label": "Named artists and workshops include",
+  "room_articles": {
+    "mc-fuentiduena-chapel": [
+      "The Fuentidueña Apse"
+    ],
+    "mc-saint-guilhem-cloister": [
+      "Saint-Guilhem-le-Désert",
+      "William of Gellone"
+    ],
+    "mc-cuxa-cloister": [
+      "Abbey of Saint-Michel-de-Cuxa"
+    ],
+    "mc-trie-cloister": [
+      "Trie-sur-Baïse"
+    ],
+    "mc-gothic-chapel": [
+      "Ermengol VII"
+    ],
+    "mc-boppard-room": [
+      "Boppard"
+    ],
+    "mc-gallery-13": [
+      "Belles Heures du Duc de Berry"
+    ],
+    "mc-treasury": [
+      "Cloisters Cross"
+    ],
+    "mc-unicorn-tapestries": [
+      "The Unicorn Tapestries"
+    ],
+    "mc-nine-heroes": [
+      "Nine Worthies"
+    ],
+    "mc-froville-arcade": [
+      "Froville"
+    ]
+  },
+  "about": {
+    "history_articles": [
+      "The Cloisters",
+      "George Grey Barnard",
+      "John D. Rockefeller Jr.",
+      "Ludlow Massacre",
+      "Monument historique",
+      "James Rorimer"
+    ],
+    "archive_items": [
+      {
+        "id": "sim_metropolitan-museum-of-art-new-york-bulletin_1925-07_20_7",
+        "folder": "met-bulletin-1925-07",
+        "title": "Bulletin of the Metropolitan Museum of Art, July 1925 (the Barnard Cloisters purchase)",
+        "source_year": 1925
+      },
+      {
+        "id": "sim_metropolitan-museum-of-art-new-york-bulletin_1926-05_21_5",
+        "folder": "met-bulletin-1926-05",
+        "title": "Bulletin of the Metropolitan Museum of Art, May 1926 (the opening of The Cloisters)",
+        "source_year": 1926
+      }
+    ]
+  },
+  "libraries": {
+    "lib-romanesque-art": [
+      "Romanesque art",
+      "Romanesque architecture",
+      "Capital (architecture)",
+      "Tympanum (architecture)",
+      "Portal (architecture)",
+      "Apse",
+      "Cluny Abbey"
+    ],
+    "lib-gothic-art": [
+      "Gothic art",
+      "Gothic architecture",
+      "Rayonnant",
+      "Flamboyant",
+      "Tracery",
+      "International Gothic"
+    ],
+    "lib-medieval-monasticism": [
+      "Cloister",
+      "Monastery",
+      "Benedictines",
+      "Rule of Saint Benedict",
+      "Cistercians",
+      "Canon regular",
+      "Premonstratensians",
+      "Carmelites",
+      "Chapter house",
+      "Liturgy of the Hours"
+    ],
+    "lib-medieval-manuscripts": [
+      "Illuminated manuscript",
+      "Book of hours",
+      "Psalter",
+      "Beatus of Liébana",
+      "Limbourg brothers",
+      "Jean Pucelle",
+      "Grisaille",
+      "Vellum",
+      "Marginalia"
+    ],
+    "lib-medieval-tapestry": [
+      "Tapestry",
+      "Millefleur",
+      "Arras"
+    ],
+    "lib-stained-glass": [
+      "Stained glass",
+      "Silver staining"
+    ],
+    "lib-medieval-treasury": [
+      "Reliquary",
+      "Ivory carving",
+      "Champlevé",
+      "Aquamanile",
+      "Chalice",
+      "Byzantine art",
+      "Gothic boxwood miniature",
+      "Hispano-Moresque ware",
+      "Lustreware"
+    ],
+    "lib-christian-iconography": [
+      "Christian symbolism",
+      "Saint symbolism",
+      "Annunciation",
+      "Adoration of the Magi",
+      "Crucifixion in the arts",
+      "Lamentation of Christ",
+      "Madonna (art)",
+      "Seat of Wisdom",
+      "Last Judgment",
+      "Typology (theology)",
+      "Golden Legend",
+      "Jacobus de Voragine",
+      "Saint Nicholas",
+      "Saint Lawrence",
+      "James the Great",
+      "Anthony the Great",
+      "Catherine of Alexandria",
+      "Michael (archangel)",
+      "Mary Magdalene",
+      "John the Baptist",
+      "Saint George",
+      "Martin of Tours",
+      "Saint Barbara",
+      "Margaret the Virgin"
+    ],
+    "lib-medieval-gardens-plants": [
+      "Hortus conclusus",
+      "Physic garden",
+      "Capitulare de villis",
+      "Mandrake",
+      "Herbal",
+      "Medieval medicine of Western Europe",
+      "Humorism"
+    ],
+    "lib-bestiaries-and-unicorn-lore": [
+      "Bestiary",
+      "Physiologus",
+      "Unicorn",
+      "Narwhal",
+      "The Lady and the Unicorn"
+    ],
+    "lib-medieval-europe": [
+      "Middle Ages",
+      "Crusades",
+      "Christian pilgrimage",
+      "Camino de Santiago",
+      "Relic",
+      "Chivalry",
+      "Courtly love",
+      "Hundred Years' War"
+    ]
+  },
+  "library_archive": {
+    "lib-christian-iconography": [
+      {
+        "id": "TheGoldenLegendV1",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 1",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV2",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 2",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV3",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 3",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV4",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 4",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV5",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 5",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV6",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 6",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      },
+      {
+        "id": "TheGoldenLegendV7",
+        "title": "The Golden Legend, or Lives of the Saints, vol. 7",
+        "author": "Jacobus de Voragine, trans. William Caxton, ed. F. S. Ellis",
+        "source_year": 1900
+      }
+    ]
+  },
+  "artists_library": "lib-artists"
+}
