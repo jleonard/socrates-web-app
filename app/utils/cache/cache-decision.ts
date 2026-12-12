@@ -35,7 +35,9 @@ export async function determineCacheDecision(
 
   try {
     const response = await openai.responses.create({
-      model: "gpt-5-mini",
+      // gpt-5-mini was retired around Dec 9, 2026; while it failed, no
+      // guide answer could be cached (errors fail closed: "don't cache")
+      model: "gpt-5.4-mini",
 
       input: [
         {
