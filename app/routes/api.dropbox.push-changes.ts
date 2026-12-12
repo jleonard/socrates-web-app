@@ -20,10 +20,13 @@ import {
   deleteFromIngestIndexes,
   INGEST_INDEXES,
 } from "~/utils/pinecone";
+import { clipIdFromPath, clipKind, isClipPath } from "~/utils/ragIngest/clip";
+import { processClip } from "~/utils/ragIngest/clip.server";
 import { describeImage, ocrImage } from "~/utils/ragIngest/vision.server";
 import { isIgnoredPath } from "~/utils/ragIngest/ignored.path";
 import {
   enforceLibraryRules,
+  isLibraryPath,
   LIBRARIES_FILE,
   splitFrontMatter,
 } from "~/utils/ragIngest/library";
@@ -93,10 +96,13 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     /*
-     * Heavy files (vision/OCR) first so every run makes progress on images,
-     * then light files (text, location) to use the rest of the time.
-     * Each group stays in queue (id) order.
+     * Clips (TTS) and heavy files (vision/OCR) first so every run makes
+     * progress on them, then light files (text, location) to use the rest
+     * of the time. Each group stays in queue (id) order.
      */
+    const clips = queued
+      .filter((r) => fileCost(r) === "clip")
+      .slice(0, MAX_CLIPS);
     const heavy = queued
       .filter((r) => fileCost(r) === "heavy")
       .slice(0, MAX_HEAVY);
@@ -119,6 +125,7 @@ export async function action({ request }: ActionFunctionArgs) {
     let deferred = 0;
 
     for (const [rows, worstMs] of [
+      [clips, CLIP_WORST_MS],
       [heavy, HEAVY_WORST_MS],
       [light, LIGHT_WORST_MS],
     ] as const) {
@@ -189,6 +196,9 @@ export async function action({ request }: ActionFunctionArgs) {
 /** How many queued files to look at per run. */
 const FETCH_LIMIT = 25;
 
+/** Max clip files (translation + TTS per language) per run. */
+const MAX_CLIPS = 1;
+
 /** Max vision/OCR files per run. */
 const MAX_HEAVY = 2;
 
@@ -204,6 +214,12 @@ const SAFE_LIMIT_MS = Number(process.env.PUSH_CHANGES_SAFE_LIMIT_MS ?? 50_000);
 /** Vision/OCR worst case: the OpenAI call timeout (vision.server.ts) + embed + writes. */
 const HEAVY_WORST_MS = 30_000;
 
+/**
+ * Clip worst case: translation, then TTS of a few minutes of audio (the
+ * languages run in parallel) + upload + embed + writes.
+ */
+const CLIP_WORST_MS = 40_000;
+
 /** Text/location worst case: download + embed + writes. */
 const LIGHT_WORST_MS = 5_000;
 
@@ -211,8 +227,16 @@ function fileExtension(name: string | null) {
   return name?.split(".").pop()?.toLowerCase() ?? "";
 }
 
-/** Heavy = an OpenAI vision call (vision/OCR folders). Everything else is light. */
-function fileCost(row: { name: string | null; dropbox_folder: string | null }) {
+/**
+ * Clip = a recorded-clip script (TTS). Heavy = an OpenAI vision call
+ * (vision/OCR folders). Everything else is light.
+ */
+function fileCost(row: {
+  name: string | null;
+  dropbox_folder: string | null;
+  dropbox_path: string | null;
+}) {
+  if (isClipPath(row.dropbox_path)) return "clip";
   const folder = row.dropbox_folder ?? "";
   const isImage = IMAGE_EXTENSIONS.has(fileExtension(row.name));
   return isImage && (folder.includes("vision") || folder.includes("ocr"))
@@ -292,6 +316,14 @@ async function processFile(
     if (typeof id === "string" && id) ctx.touchedLocations.add(id);
   }
 
+  if (isClipPath(file.dropbox_path)) {
+    const response = await dbx.filesDownload({ path: file.dropbox_path! });
+    file.binary = (
+      response.result as unknown as { fileBinary: Buffer }
+    ).fileBinary;
+    return (await processClipFile(file, supabase)) ? "success" : "process";
+  }
+
   if (TEXT_EXTENSIONS.has(file.extension)) {
     // Text files need the binary
     const response = await dbx.filesDownload({ path: file.dropbox_path! });
@@ -361,6 +393,62 @@ async function processTextFile(file: any, supabase: SupabaseClient) {
       : splitFrontMatter(text, file.dropbox_path);
   Object.assign(file.metadata, data);
   return await pushTextToPinecone(file, body, supabase);
+}
+
+/**
+ * A recorded clip (utils/ragIngest/clip.ts): voiced and registered first,
+ * then embedded as ONE chunk (`chunk_type: clip`), never split on `---`.
+ * The guide keeps clip chunks out of its answers and offers them instead.
+ */
+async function processClipFile(
+  file: ProcessingFile,
+  supabase: SupabaseClient,
+) {
+  const path = file.dropbox_path ?? "";
+  const dropboxFileId = file.dropbox_file_id;
+  if (!dropboxFileId) throw new Error(`Clip without a Dropbox file id: ${path}`);
+  if (isLibraryPath(path)) {
+    throw new Error(`Library clips aren't supported yet: ${path}`);
+  }
+  const { body, data } = splitFrontMatter(await getTextFromFile(file), path, {
+    clip: true,
+  });
+  const text = body.trim();
+  if (!text) {
+    await clearFileVectors(file, supabase);
+    return true;
+  }
+
+  const { kind, teaser, ...sourceKeys } = data;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  // its own title, not one inherited from the folder's metadata.json
+  const title = str(sourceKeys.title);
+  if (!title) throw new Error(`Clip without a front matter title: ${path}`);
+  Object.assign(file.metadata, sourceKeys);
+  const md = file.metadata;
+  const clipId = clipIdFromPath(path);
+  const clip_kind = clipKind(kind, path);
+
+  const voiced = await processClip(supabase, {
+    clipId,
+    kind: clip_kind,
+    title,
+    teaser: str(teaser),
+    text,
+    sourceLanguage: str(md.language) ?? "en",
+    placeId: str(md.place_id),
+    exhibitionId: str(md.exhibition_id),
+    objectId: str(md.object_id),
+    dropboxFileId,
+    dropboxPath: path,
+  });
+
+  md.chunk_type = "clip";
+  md.clip_id = clipId;
+  md.clip_kind = clip_kind;
+  if (voiced.teaser) md.clip_teaser = voiced.teaser;
+  md.scope ??= md.object_id ? "object" : "venue";
+  return await pushTextToPinecone(file, text, supabase, { single: true });
 }
 
 async function processLocationImage(
@@ -552,12 +640,16 @@ async function pushTextToPinecone(
   file: any,
   text: string,
   supabase: SupabaseClient,
+  // one chunk, as is (clips: the whole script is the hit)
+  opts: { single?: boolean } = {},
 ) {
-  const chunks = text
-    .split("---")
-    .map((c) => c.trim())
-    .filter(Boolean)
-    .flatMap(splitOversized);
+  const chunks = opts.single
+    ? [text.trim()].filter(Boolean)
+    : text
+        .split("---")
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .flatMap(splitOversized);
   if (chunks.length === 0) {
     // Empty file: nothing to index, but not a failure. Returning false here
     // left the file in "process" (retried every run) with its old vectors

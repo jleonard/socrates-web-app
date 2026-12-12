@@ -26,6 +26,7 @@ export type Database = {
           promo_code: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_id?: string
           created_at?: string
@@ -83,6 +84,7 @@ export type Database = {
           tools: Json | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           conversation_id?: string | null
@@ -133,6 +135,67 @@ export type Database = {
         }
         Relationships: []
       }
+      clips: {
+        Row: {
+          clip_id: string
+          content_hash: string
+          created_at: string
+          dropbox_file_id: string | null
+          dropbox_path: string | null
+          error: string | null
+          exhibition_id: string | null
+          kind: string
+          languages: NonNullable<Json>
+          object_id: string | null
+          place_id: string | null
+          source_language: string
+          status: string
+          teaser: string | null
+          text: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          clip_id: string
+          content_hash: string
+          created_at?: string
+          dropbox_file_id?: string | null
+          dropbox_path?: string | null
+          error?: string | null
+          exhibition_id?: string | null
+          kind?: string
+          languages?: NonNullable<Json>
+          object_id?: string | null
+          place_id?: string | null
+          source_language?: string
+          status?: string
+          teaser?: string | null
+          text: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          clip_id?: string
+          content_hash?: string
+          created_at?: string
+          dropbox_file_id?: string | null
+          dropbox_path?: string | null
+          error?: string | null
+          exhibition_id?: string | null
+          kind?: string
+          languages?: NonNullable<Json>
+          object_id?: string | null
+          place_id?: string | null
+          source_language?: string
+          status?: string
+          teaser?: string | null
+          text?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       content_locations: {
         Row: {
           created_at: string
@@ -146,6 +209,7 @@ export type Database = {
           modified_at: string | null
           object_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dropbox_file_id?: string | null
@@ -190,6 +254,7 @@ export type Database = {
           status: string | null
           strapi_documentId: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dropbox_file_id?: string | null
@@ -233,6 +298,7 @@ export type Database = {
           id: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cursor?: string | null
@@ -259,6 +325,7 @@ export type Database = {
           transcript: Json | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration?: number | null
@@ -296,6 +363,7 @@ export type Database = {
           source: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           conversation_id?: string | null
@@ -338,6 +406,7 @@ export type Database = {
           source: string
           thumbnail: string | null
         }
+        ComputedFields: never
         Insert: {
           child_id?: string | null
           child_type?: string | null
@@ -380,6 +449,7 @@ export type Database = {
           payload: Json | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           call_duration_seconds?: number | null
           conversation_id: string
@@ -407,6 +477,7 @@ export type Database = {
           reason: string | null
           wikidata_qid: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name?: string | null
@@ -444,6 +515,7 @@ export type Database = {
           wikidata_qid: string
           wikipedia_url: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           city?: string | null
@@ -501,6 +573,7 @@ export type Database = {
           response: string | null
           ttl: number | null
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           created_at?: string
@@ -527,16 +600,17 @@ export type Database = {
         Row: {
           created: string | null
           id: number
-          message: Json
+          message: NonNullable<Json>
           place: string | null
           session_id: string
           type: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created?: string | null
           id?: number
-          message: Json
+          message: NonNullable<Json>
           place?: string | null
           session_id: string
           type?: string | null
@@ -545,7 +619,7 @@ export type Database = {
         Update: {
           created?: string | null
           id?: number
-          message?: Json
+          message?: NonNullable<Json>
           place?: string | null
           session_id?: string
           type?: string | null
@@ -556,17 +630,18 @@ export type Database = {
       n8n_chat_memory: {
         Row: {
           id: number
-          message: Json
+          message: NonNullable<Json>
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
-          message: Json
+          message: NonNullable<Json>
           session_id: string
         }
         Update: {
           id?: number
-          message?: Json
+          message?: NonNullable<Json>
           session_id?: string
         }
         Relationships: []
@@ -582,6 +657,7 @@ export type Database = {
           role: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -615,6 +691,7 @@ export type Database = {
           id: number
           quantity: number | null
         }
+        ComputedFields: never
         Insert: {
           allow_guest?: boolean | null
           code: string
@@ -651,6 +728,7 @@ export type Database = {
           stripe_session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_id?: string | null
           created_at?: string

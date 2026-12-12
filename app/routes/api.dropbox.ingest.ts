@@ -6,6 +6,8 @@ import type { DropboxAssetRow } from "~/types";
 import type { Json } from "~/types/supabase";
 import { bumpContentVersions } from "~/utils/cache/content.version.server";
 import { deleteFromIngestIndexes } from "~/utils/pinecone";
+import { isClipPath } from "~/utils/ragIngest/clip";
+import { deleteClipsByPath } from "~/utils/ragIngest/clip.server";
 import { isIgnoredPath } from "~/utils/ragIngest/ignored.path";
 import { LIBRARIES_FILE, parseLibrariesFile } from "~/utils/ragIngest/library";
 import {
@@ -732,6 +734,23 @@ export async function action({ request }: ActionFunctionArgs) {
         } catch (error) {
           processingErrors.push(
             `rooms (deleted files): ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+
+        /*
+         * Recorded clips: a deleted (or unpublished) clip file takes its
+         * registry row, mp3s and cache with it.
+         */
+        try {
+          await bumpContentVersions(
+            await deleteClipsByPath(
+              supabaseServiceRole,
+              deletedPaths.filter(isClipPath),
+            ),
+          );
+        } catch (error) {
+          processingErrors.push(
+            `clips (deleted files): ${error instanceof Error ? error.message : String(error)}`,
           );
         }
 

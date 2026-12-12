@@ -1,4 +1,5 @@
 import matter from "gray-matter";
+import { CLIP_FRONT_MATTER_KEYS } from "./clip";
 
 /**
  * Shared topic library: venue-neutral content stored once and reused by any
@@ -73,12 +74,17 @@ const FRONT_MATTER_KEYS = new Set([
  * keys: a file that merely starts with the `---` chunk separator, or whose
  * first chunk happens to parse as YAML, is left untouched. A block mixing
  * allowed and unknown keys throws, since it was almost certainly meant as
- * front matter with a typo.
+ * front matter with a typo. Clip files (`opts.clip`) may also set the clip
+ * keys (`kind`, `teaser`).
  */
 export function splitFrontMatter(
   text: string,
   path: string,
+  opts: { clip?: boolean } = {},
 ): { body: string; data: Record<string, string | number> } {
+  const allowedKeys: ReadonlySet<string> = opts.clip
+    ? new Set([...FRONT_MATTER_KEYS, ...CLIP_FRONT_MATTER_KEYS])
+    : FRONT_MATTER_KEYS;
   if (!/^---\r?\n/.test(text)) return { body: text, data: {} };
 
   let parsed: { content: string; data: unknown };
@@ -93,12 +99,12 @@ export function splitFrontMatter(
   }
 
   const keys = Object.keys(raw);
-  const allowed = keys.filter((k) => FRONT_MATTER_KEYS.has(k));
+  const allowed = keys.filter((k) => allowedKeys.has(k));
   if (keys.length === 0 || allowed.length === 0) {
     return { body: text, data: {} };
   }
   if (allowed.length !== keys.length) {
-    const unknown = keys.filter((k) => !FRONT_MATTER_KEYS.has(k));
+    const unknown = keys.filter((k) => !allowedKeys.has(k));
     throw new Error(
       `Unknown front matter keys (${unknown.join(", ")}) in ${path}`,
     );

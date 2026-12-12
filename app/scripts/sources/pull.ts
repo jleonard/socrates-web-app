@@ -21,6 +21,13 @@
  *
  * Room placement comes from manifests/<venue>/placements.json (optional):
  * { objects: { "<object_id>": { exhibition_id: "<id>" | "place", … } } }.
+ *
+ * Objects come from Wikidata (pull.json wikidata_collection or
+ * wikidata_located_in) or, for Met venues, from the Met collection API
+ * (pull.json "met": { department_ids, … }; see met.ts). In Met mode each
+ * object's GalleryNumber places it in the room whose manifest entry lists
+ * that gallery in met_galleries (placements.json still wins), its facts go
+ * in met.md (CC0) and up to images_per_object Met CC0 photos go in vision/.
  *   wonderway rag/_library/<topic>/       shared libraries
  *   wonderway rag/_library/artists/<artist>/   one folder per artist (additive:
  *                                         other venues' artists are kept)
@@ -37,6 +44,18 @@ import { dirname, join } from "node:path";
 import { chunkParagraphs, fetchArchiveText } from "./archive";
 import { type CommonsImage, downloadImage, fetchCommonsInfo } from "./commons";
 import { politeJson, stats, USER_AGENT } from "./http";
+import {
+  downloadMetImage,
+  fetchMetObject,
+  listDepartmentObjects,
+  type MetObject,
+  metImageUrls,
+  metWeek,
+  metMaker,
+  metSentence,
+  metWikidataId,
+  normalizeGallery,
+} from "./met";
 import { type Article, fetchArticle, resolveArticles } from "./wikipedia";
 
 const venue = process.argv[2];
@@ -68,6 +87,8 @@ type Manifest = {
     lng?: number | null;
     /** the site's own Wikidata item: excluded from objects, its image goes in the room */
     wikidata?: string | null;
+    /** Met venues: the Met gallery numbers in this room ("019", "17"…). */
+    met_galleries?: string[];
     folder: string;
     libraries: string[];
   }[];
@@ -83,6 +104,23 @@ type PullPlan = {
   object_types_exclude?: string[];
   /** Drop these Wikidata items outright (e.g. the zoo, a separate venue). */
   object_exclude?: string[];
+  /** Or objects from the Met collection API (instead of Wikidata). */
+  met?: {
+    department_ids: number[];
+    /** Only objects with a GalleryNumber (default true). */
+    on_view_only?: boolean;
+    /**
+     * The venue's galleries ("1-25", "099"): a department can span buildings
+     * (Cloisters-department objects also hang in Fifth Avenue's 300s), so
+     * objects in other galleries are dropped and only counted in the report.
+     * Unset = keep every gallery (to survey them while drafting the manifest).
+     */
+    galleries?: string[];
+    /** Met CC0 photos per object in vision/ (default 3: the primary + 2 views). */
+    images_per_object?: number;
+    /** Stop after this many object records (trial runs). */
+    max_objects?: number;
+  };
   object_id_prefix: string;
   /** First paragraph of the overview chunk (what the venue is known for). */
   overview_intro?: string;
@@ -95,6 +133,8 @@ type PullPlan = {
     archive_items: { id: string; folder: string; title: string; source_year: number }[];
   };
   libraries: Record<string, string[]>;
+  /** Public-domain books (Internet Archive) per library, in <library>/books/<id>/. */
+  library_archive?: Record<string, { id: string; title: string; author: string; source_year: number }[]>;
   /** Library that gets a biography for every artist in the collection. */
   artists_library?: string;
   /** Write greeting.txt in each room (an mp3 per language at go-live). */
@@ -273,6 +313,8 @@ type ObjectRow = {
   creatorIds: string[];
   lat: number | null;
   lng: number | null;
+  /** Met mode: the full Met record. */
+  met?: MetObject;
 };
 
 async function loadObjects(source: { collection?: string; locatedIn?: string }): Promise<ObjectRow[]> {
@@ -341,6 +383,106 @@ GROUP BY ?i ?label ?desc`;
   }));
 }
 
+// ─── met objects ────────────────────────────────────────────────────────────
+
+const metReport = {
+  listed: 0,
+  fetched: 0,
+  missing: 0,
+  on_view: 0,
+  galleries: {} as Record<string, number>,
+  /** on view outside pull.json met.galleries (dropped) */
+  other_galleries: 0,
+  unmapped_galleries: [] as string[],
+};
+
+/** "1-25" ranges and single numbers; galleries are compared without leading zeros. */
+function galleryMatcher(specs: string[]): (gallery: string) => boolean {
+  const singles = new Set<string>();
+  const ranges: [number, number][] = [];
+  for (const spec of specs) {
+    const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(spec);
+    if (m) ranges.push([Number(m[1]), Number(m[2])]);
+    else singles.add(normalizeGallery(spec));
+  }
+  return (g) => singles.has(g) || (/^\d+$/.test(g) && ranges.some(([a, b]) => Number(g) >= a && Number(g) <= b));
+}
+
+async function loadMetObjects(met: NonNullable<PullPlan["met"]>): Promise<ObjectRow[]> {
+  const week = metWeek(TODAY);
+  const ids = await listDepartmentObjects(met.department_ids, week);
+  metReport.listed = ids.length;
+  const todo = met.max_objects ? ids.slice(0, met.max_objects) : ids;
+  console.log(`[pull] met: ${ids.length} objects in department ${met.department_ids.join(", ")}; fetching ${todo.length} (about 1/s, cached for the week of ${week})`);
+  const records: MetObject[] = [];
+  for (const [i, id] of todo.entries()) {
+    const o = await fetchMetObject(id, week);
+    if (!o) {
+      metReport.missing++;
+      continue;
+    }
+    metReport.fetched++;
+    if (met.on_view_only !== false && !o.GalleryNumber?.trim()) continue;
+    records.push(o);
+    if ((i + 1) % 100 === 0) console.log(`[pull] met: ${i + 1}/${todo.length}`);
+  }
+  metReport.on_view = records.filter((o) => o.GalleryNumber?.trim()).length;
+  for (const o of records) {
+    const g = o.GalleryNumber?.trim() ? normalizeGallery(o.GalleryNumber) : "(not on view)";
+    metReport.galleries[g] = (metReport.galleries[g] ?? 0) + 1;
+  }
+  if (met.galleries?.length) {
+    const inVenue = galleryMatcher(met.galleries);
+    const kept = records.filter((o) => !o.GalleryNumber?.trim() || inVenue(normalizeGallery(o.GalleryNumber)));
+    metReport.other_galleries = records.length - kept.length;
+    records.splice(0, records.length, ...kept);
+  }
+
+  // English Wikipedia titles for objects that have a Wikidata item
+  const qids = [...new Set(records.map((o) => metWikidataId(o.objectWikidata_URL)).filter((q): q is string => !!q))].sort();
+  const enwiki = new Map<string, string>();
+  type B = Record<string, { value: string } | undefined>;
+  for (let i = 0; i < qids.length; i += 200) {
+    const batch = qids.slice(i, i + 200);
+    const res = await politeJson<{ results: { bindings: B[] } }>(
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(
+        `SELECT ?i ?article WHERE { VALUES ?i { ${batch.map((q) => `wd:${q}`).join(" ")} } ?article schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> }`,
+      )}`,
+      { cacheKey: `wikidata:enwiki:${batch.join(",")}:${TODAY}`, accept: "application/sparql-results+json" },
+    );
+    for (const b of res.results.bindings) {
+      enwiki.set(
+        b.i!.value.split("/").pop()!,
+        decodeURIComponent(b.article!.value.split("/wiki/")[1]).replace(/_/g, " "),
+      );
+    }
+  }
+
+  return records.map((o) => {
+    const qid = metWikidataId(o.objectWikidata_URL);
+    const artists = (o.constituents ?? []).filter((c) => /artist|maker|author/i.test(c.role));
+    const maker = metMaker(o);
+    return {
+      qid: qid ?? "",
+      label: o.title || o.objectName || `Object ${o.objectID}`,
+      description: null,
+      creators: artists.length ? [...new Set(artists.map((c) => c.name))] : maker ? [maker] : [],
+      types: [o.objectName, o.classification].filter(Boolean),
+      materials: [],
+      inception: o.objectDate || null,
+      inventory: o.accessionNumber || null,
+      heightCm: null,
+      widthCm: null,
+      enwiki: qid ? enwiki.get(qid) ?? null : null,
+      image: null,
+      creatorIds: artists.map((c) => metWikidataId(c.constituentWikidata_URL)).filter((q): q is string => !!q),
+      lat: null,
+      lng: null,
+      met: o,
+    };
+  });
+}
+
 /** "Point(lng lat)" → { lat, lng }; nulls when absent. */
 function parsePoint(value?: string): { lat: number | null; lng: number | null } {
   const m = value ? /Point\(([-\d.]+) ([-\d.]+)\)/.exec(value) : null;
@@ -349,9 +491,9 @@ function parsePoint(value?: string): { lat: number | null; lng: number | null } 
 
 /** Located-in items that aren't things to visit: events, streets, the excluded. */
 function keepObject(o: ObjectRow): boolean {
-  if (plan.object_exclude?.includes(o.qid)) return false;
+  if (o.qid && plan.object_exclude?.includes(o.qid)) return false;
   // a site that is itself a room isn't also an object inside it
-  if (manifest.exhibitions.some((e) => e.wikidata === o.qid)) return false;
+  if (o.qid && manifest.exhibitions.some((e) => e.wikidata === o.qid)) return false;
   const drop = (plan.object_types_exclude ?? []).map((t) => t.toLowerCase());
   return !o.types.some((t) => drop.some((d) => t.toLowerCase().includes(d)));
 }
@@ -527,9 +669,11 @@ async function main() {
 
   // every Wikipedia title we need, resolved in batches of 50
   const objects = (
-    await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
+    plan.met
+      ? await loadMetObjects(plan.met)
+      : await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
   ).filter(keepObject);
-  console.log(`[pull] wikidata: ${objects.length} objects`);
+  console.log(`[pull] ${plan.met ? "met" : "wikidata"}: ${objects.length} objects`);
   const artists = plan.artists_library ? await loadArtists(objects.flatMap((o) => o.creatorIds)) : [];
   if (plan.artists_library) console.log(`[pull] wikidata: ${artists.length} artists`);
   const libraryTitles = Object.values(plan.libraries).flat();
@@ -630,13 +774,22 @@ async function main() {
     ? new Map<string, CommonsImage>()
     : await fetchCommonsInfo(objects.map((o) => o.image).filter((f): f is string => !!f));
 
-  // objects: in their room folder when placements.json places them
+  // objects: in their room folder when placements.json places them (or, in
+  // Met mode, when a room lists the object's gallery in met_galleries)
   const roomFolder = new Map(manifest.exhibitions.map((e) => [e.id, e.folder]));
+  const galleryRoom = new Map(
+    manifest.exhibitions.flatMap((e) => (e.met_galleries ?? []).map((g) => [normalizeGallery(g), e.id] as const)),
+  );
   const placed = { room: 0, place: 0, unassigned: 0 };
   const objectFolder = new Map<string, string>();
   for (const o of objects) {
-    const objectId = `${plan.object_id_prefix}${o.inventory ?? o.qid}`;
-    const target = placements[objectId]?.exhibition_id;
+    // Met: the Met's object id (stable, ASCII); accession numbers carry en dashes
+    const objectId = `${plan.object_id_prefix}${o.met ? o.met.objectID : o.inventory ?? o.qid}`;
+    const gallery = o.met?.GalleryNumber?.trim() ? normalizeGallery(o.met.GalleryNumber) : null;
+    if (gallery && !galleryRoom.has(gallery) && !metReport.unmapped_galleries.includes(gallery)) {
+      metReport.unmapped_galleries.push(gallery);
+    }
+    const target = placements[objectId]?.exhibition_id ?? (gallery ? galleryRoom.get(gallery) : undefined);
     const parent =
       target === "place"
         ? `${PLACE_DIR}/objects`
@@ -647,15 +800,37 @@ async function main() {
       report.errors.push(`placements.json: ${objectId} → unknown exhibition ${target}`);
     }
     placed[target === "place" ? "place" : target && roomFolder.has(target) ? "room" : "unassigned"]++;
-    const folder = `${parent}/${slugify(o.label)}-${o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
+    const folder = `${parent}/${slugify(o.label)}-${o.met ? o.met.objectID : o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
     objectFolder.set(objectId, folder);
     write(`${folder}/metadata.json`, json({
       object_id: objectId,
       object_name: o.label,
       object_type: o.types[0] ?? "artwork",
       ...(o.creators.length ? { artist: o.creators.join(", ") } : {}),
+      ...(o.met
+        ? {
+            accession_number: o.met.accessionNumber,
+            met_object_id: o.met.objectID,
+            ...(gallery ? { gallery } : {}),
+          }
+        : {}),
       scope: "object",
     }));
+    if (o.met) {
+      writeText(`${folder}/met.md`, {
+        title: o.label,
+        source_title: `${o.label} (The Met, ${o.met.accessionNumber})`,
+        source_url: o.met.objectURL,
+        source_publisher: "The Metropolitan Museum of Art",
+        license: "CC0 (Met Open Access)",
+        retrieved_at: TODAY,
+        ...(o.qid ? { wikidata: o.qid } : {}),
+      }, [metSentence(o.met, placeName)]);
+      const a = o.enwiki ? articleCache.get(o.enwiki) : null;
+      if (a) writeArticle(folder, a);
+      if (!rejected.has("met-images")) await writeMetImages(folder, o);
+      continue;
+    }
     writeText(`${folder}/wikidata.md`, {
       title: o.label,
       source_title: `${o.label} (Wikidata ${o.qid})`,
@@ -670,6 +845,13 @@ async function main() {
     if (o.image) await writeImage(folder, o, images.get(o.image));
   }
   console.log(`[pull] placed: ${JSON.stringify(placed)}`);
+  if (plan.met) {
+    Object.assign(report, { met: metReport });
+    console.log(`[pull] met galleries: ${JSON.stringify(metReport.galleries)}`);
+    if (metReport.unmapped_galleries.length) {
+      console.log(`[pull] met galleries in no room's met_galleries: ${metReport.unmapped_galleries.sort().join(", ")}`);
+    }
+  }
 
   // each room with its own Wikidata item (an outdoor site) gets that item's
   // Commons image in <room>/vision/, for visual descriptions and its card
@@ -754,6 +936,40 @@ async function main() {
       if (a) writeArticle(`${dir}/wikipedia`, a);
     }
   }
+  for (const [libId, books] of Object.entries(plan.library_archive ?? {})) {
+    if (!plan.libraries[libId]) {
+      report.errors.push(`pull.json library_archive ${libId} is not in pull.json libraries`);
+      continue;
+    }
+    const dir = `${LIBRARY_DIR}/${libId.replace(/^lib-/, "")}`;
+    for (const book of books) {
+      try {
+        const doc = await fetchArchiveText(book.id);
+        const folder = `${dir}/books/${book.id}`;
+        write(`${folder}/metadata.json`, json({
+          source_publisher: "Internet Archive (public domain)",
+          license: "Public domain (US)",
+          source_type: "historical",
+          source_year: book.source_year,
+        }));
+        const head = `${book.title} (${book.author}, ${book.source_year})`;
+        const chunks = chunkParagraphs(doc.text, CHUNK_CHARS).map((c) => `${head}\n\n${c}`);
+        for (let i = 0; i < chunks.length; i += CHUNKS_PER_FILE) {
+          const part = String(i / CHUNKS_PER_FILE + 1).padStart(2, "0");
+          writeText(`${folder}/part-${part}.md`, {
+            title: book.title,
+            source_title: `${book.title}, ${book.author} (${book.source_year})`,
+            source_url: doc.url,
+            attribution: `${book.author}, ${book.title} (${book.source_year}), public domain, via Internet Archive`,
+            retrieved_at: TODAY,
+          }, chunks.slice(i, i + CHUNKS_PER_FILE));
+        }
+        console.log(`[pull] library book ${book.id}: ${chunks.length} chunks`);
+      } catch (err) {
+        report.errors.push(`library book ${book.id}: ${String(err)}`);
+      }
+    }
+  }
 
   if (plan.artists_library) await writeArtists(plan.artists_library, artists, libraryTitles, libName);
 
@@ -764,7 +980,43 @@ async function main() {
 }
 
 /** 2D works get the ingest's "artwork" vision prompt; the rest "artifact". */
-const FLAT_TYPES = /painting|drawing|print|pastel|miniature|watercolou?r|etching|engraving|panel|fresco/i;
+const FLAT_TYPES = /painting|drawing|print|pastel|miniature|watercolou?r|etching|engraving|panel|fresco|manuscript|illumination|tapestr|stained/i;
+
+/**
+ * Met mode: the object's Met CC0 photos (primary first, then other views)
+ * in <object>/vision/, one visual description each at ingest.
+ */
+async function writeMetImages(folder: string, o: ObjectRow) {
+  const m = o.met!;
+  const urls = metImageUrls(m, plan.met?.images_per_object ?? 3);
+  if (urls.length === 0) {
+    report.images_skipped.push(`${o.label}: ${m.isPublicDomain ? "no image" : "not public domain"} (Met ${m.objectID})`);
+    return;
+  }
+  const flat = o.types.some((t) => FLAT_TYPES.test(t));
+  let written = 0;
+  for (const [i, url] of urls.entries()) {
+    try {
+      const bytes = await downloadMetImage(url);
+      writeBinary(`${folder}/vision/${slugify(o.label)}${i ? `-${i + 1}` : ""}.jpg`, bytes);
+      report.images++;
+      written++;
+    } catch (err) {
+      report.errors.push(`met image ${url}: ${String(err)}`);
+    }
+  }
+  if (written) {
+    write(`${folder}/vision/metadata.json`, json({
+      ...(flat ? { object_type: "artwork" } : {}),
+      source_title: `${o.label} (The Met, ${m.accessionNumber})`,
+      source_url: m.objectURL,
+      source_publisher: "The Metropolitan Museum of Art",
+      license: "CC0 (Met Open Access)",
+      attribution: "The Metropolitan Museum of Art, Open Access (CC0)",
+      retrieved_at: TODAY,
+    }));
+  }
+}
 
 /**
  * The object's Commons image in <object>/vision/, where the ingest writes a
@@ -839,9 +1091,13 @@ async function writeArtists(
     return art ? art.sections.reduce((n, s) => n + s.text.length, 0) : 0;
   };
   const needsUlan = artists.filter((a) => articleChars(a) < THIN_ARTICLE_CHARS);
+  // Getty's endpoint is sometimes down: go on without ULAN biographies
   const ulan = await loadUlan(
     needsUlan.map((a) => a.ulan).filter((u): u is string => !!u),
-  );
+  ).catch((err) => {
+    report.errors.push(`getty ulan (biographies skipped): ${String(err).slice(0, 200)}`);
+    return new Map<string, UlanBio>();
+  });
 
   const counts = { artists: 0, wikipedia: 0, in_topic_library: 0, ulan: 0, facts_only: 0 };
   for (const a of artists) {
