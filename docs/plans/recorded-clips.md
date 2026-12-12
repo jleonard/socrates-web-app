@@ -1,6 +1,7 @@
 # Plan: recorded clips inside the voice conversation
 
-Status: draft, Dec 2026. Branch: `feature/cache-audio`.
+Status: draft, Dec 2026. Phase 0 done (Dec 6); the spike is on `main`, on
+`/preview` only.
 
 ## Goal
 
@@ -61,9 +62,11 @@ visitor: "yes please"
          (only argument: `language`; non-blocking)
 client   GET /api/clip/offer?conversation_id=...
            -> { clip_id, title, url, duration_s, language }
-         waits for the agent to stop speaking (isSpeaking false, max ~3 s)
-         starts the mp3, THEN endSession()          <- ElevenLabs session closed
-         clip UI: title, progress, stop button     <- no minutes, no slot, mic off
+         starts loading the mp3 (fetch + decode, Web Audio)
+         waits for the agent to stop speaking (isSpeaking false, max ~4 s)
+         opens its own mic hold, THEN endSession()  <- ElevenLabs session closed
+         onDisconnect: plays the mp3 (3x gain + limiter)
+         clip UI: title, progress, stop button     <- no minutes, no slot
          clip ends / visitor taps stop
          POST /api/clip/played (writes chat history + event_log; from now on
                                 the clip's text is a source in this conversation)
@@ -85,10 +88,15 @@ Design choices:
 - **The tool is non-blocking** ("Wait for response" off). Nothing waits on
   it: the session is about to end. This sidesteps the undocumented tool
   timeout and the agent's silence/idle timeouts entirely.
-- **Start the mp3 before ending the session.** Browsers (iOS Safari
-  especially) may refuse to play audio that isn't started by a tap; starting
-  playback while the WebRTC session is still live, or on an audio element
-  unlocked by the visitor's first tap of the main button, avoids that.
+- **Play the mp3 after the session ends, through Web Audio.** Audio started
+  while the call is live stays on iOS's quiet voice-call route, so the clip
+  starts in `onDisconnect`. It plays on an `AudioContext` unlocked by the
+  visitor's first tap of the main button (no second tap needed), with a gain
+  boost; see the phase 0 results for why.
+- **The page holds the mic across the clip.** iOS Safari asks for the mic
+  again if capture restarts after being fully off, so the app opens its own
+  mic stream before `endSession()` and closes it once the resumed session is
+  connected.
 - **Continuity lives on our side.** `conversation_id` is our own dynamic
   variable and the guide's memory is `chat:<user_id>`, so both survive the
   restart. The new ElevenLabs session starts with an empty LLM context;
@@ -150,16 +158,93 @@ anything else. Use a test agent, not the production one.
      ElevenLabs support if the history doesn't show it.
 - Exit: a short write-up of the answers. If restart without a tap fails on
   iOS, make on-tap restart the default there.
-- **Status (Dec 5–6):** built on `/preview` (`?place=frick-nyc&agent=preview`,
-  agent "wonderway - preview", `ELEVENLABS_AGENT_PREVIEW`); one hard-coded
-  Frick clip in `app/routes/preview/clip.spike.ts`, script in
-  `docs/plans/spike-clip-fragonard.md`. Desktop works: ~1 s from tool call to
-  playback, the agent's "Here it is" not cut off, resumed in 1.6 s
-  (`resume_connect_ms`). The offer only came once the agent's prompt
-  explicitly made it an exception to its no-offers rule. Phones still to
-  test.
+- **Status: done (Dec 5–6).** Built on `/preview`
+  (`?place=frick-nyc&agent=preview`, agent "wonderway - preview",
+  `ELEVENLABS_AGENT_PREVIEW`); one hard-coded Frick clip in
+  `app/routes/preview/clip.spike.ts`, script in
+  `docs/plans/spike-clip-fragonard.md`, mp3s on CloudFront under `stories/`.
+
+#### Phase 0 results
+
+Works on desktop, iOS Safari and Android Chrome: the clip plays to the end
+and the agent comes back with no tap and no mic prompt.
+
+| (Dec 6, from `event_log`)  | Desktop | iPhone | Android |
+| -------------------------- | ------- | ------ | ------- |
+| Session end → clip audible | ~1 s    | 1.3 s  | <0.1 s  |
+| Clip end → agent connected | 1.6 s   | 0.9 s  | 5.1 s\* |
+| Mic prompt on resume       | none    | none   | none    |
+
+\* That phone takes 5–8 s on ordinary starts too.
+
+Answers to the questions above:
+
+1. **Phones.** Nothing has to be kept alive through `endSession()`;
+   `startSession()` after the clip gets the mic with no tap, as long as the
+   page still holds a mic stream (below). Speaker routing is fine; volume
+   wasn't (below).
+2. **Reconnect time** is in line with normal starts (`connect_ms`).
+3. **The agent's last words.** Waiting for `isSpeaking` to be false for
+   500 ms (max 4 s) didn't cut off "Here it is".
+4. **Resumed context.** `firstMessage` ("Any questions about that story?")
+   plus `sendContextualUpdate` works in English. Spanish not tested yet.
+5. **Billing:** not checked yet.
+
+What it took on iOS, in order:
+
+- **Quiet clip, take 1.** An `<audio>` element started while the WebRTC call
+  was live played on the voice-call route, very quietly. Starting it after
+  `onDisconnect` helped.
+- **Mic prompt after every clip.** Safari asks again when capture restarts
+  after being fully off. Fix: the page opens its own `getUserMedia` stream
+  while the ElevenLabs session still has the mic (no prompt), keeps it live
+  through the clip, and stops it once the resumed session connects.
+- **Quiet clip, take 2.** Any live mic held by the page keeps iOS in call
+  mode, which attenuates other audio. Didn't help: setting
+  `navigator.audioSession.type` to `"playback"`, or disabling the track. Fix: play the clip through Web
+  Audio (`AudioBufferSourceNode` → gain 3× (≈ +9.5 dB) → a
+  `DynamicsCompressor` limiter so peaks don't distort). `?clipgain=` on
+  `/preview` overrides the gain; 3× hasn't been confirmed as the right level.
+- **CORS.** Web Audio needs to read the mp3, so CloudFront must send
+  `Access-Control-Allow-Origin`. The managed **SimpleCORS** response headers
+  policy has no allowed headers, so it leaves the header out whenever the
+  request carries a non-basic one, and Chrome and Safari always send
+  `Priority` (and `cache: "reload"` adds `Cache-Control`). The managed
+  **CORS-With-Preflight** policy works and is now on the distribution's
+  default behavior. Custom response headers policies need CloudFront's
+  Business plan; the distribution is on Free. The client fetches
+  `<mp3>?cors=1` so browsers don't reuse a copy cached before the header was
+  added.
+- **Clip failed to load:** the resumed agent opens with "Sorry, the
+  recording didn't play. Shall I tell you the story myself?" and is told to
+  tell it.
+
+Also learned: the agent's base prompt forbids it from adding offers, and that
+beat a prompt line telling it to offer the clip until the line was made an
+explicit exception. So the guide makes the offers (phase 2). When asked
+generically ("do you have any audio?") the agent says no; phase 2's offers
+replace that prompt workaround anyway.
 
 ### Phase 1: Writing and storing clips
+
+**Status (Dec 12): built and tested locally, not deployed.** A throwaway
+clip ran through voicing (en + es in ~15 s), registry, CloudFront (CORS ok)
+and delete. `utils/ragIngest/clip.ts`
+(paths, ids, kinds), `clip.server.ts` (audio, registry, delete),
+`push-changes` (clip files: at most one per run, first, 40 s budget; voiced
+and registered, then one chunk), `dropbox.ingest` (deletes), the guide's
+retrieval excludes `chunk_type: clip` from every pool. The table is
+`docs/plans/recorded-clips.sql` (the repo's `supabase/` folder is
+gitignored); run it, then `npm run gen:types`. Differences from the design
+below: `title` is required in front matter (a folder's metadata.json can
+carry a room's title); a missing `teaser` is written by the LLM in the
+clip's language (kept until the text or title changes); title and teaser are
+translated with the story's opening as context (alone, "Madame du Barry"
+came out masculine in Spanish); greetings and clips share
+`voiced.audio.server.ts` (voice choice, translate, TTS, S3); `clip_id` is the slugged file name, and a second file
+with the same name anywhere fails with an error; library clips fail
+(phase 6); max 6,000 characters (one TTS request, one chunk). Duration is
+estimated from the mp3 size (128 kbps).
 
 - **Where: a `clips/` folder at the level the clip is about.** Folder
   `metadata.json` already merges root → leaf, so a clip inherits `place_id`,
@@ -273,29 +358,43 @@ In `app/server/api.agent.guide.webhook.server.ts` and `app/server/guide/`:
   that object but the clip didn't rank (e.g. by `object_id` match on the
   "here" results)? Start without; check in QA.
 - Replies with an offer are not cached (same as follow-ups).
-- Venue switch: offers only on venues where it's enabled
-  (`CLIP_OFFER_PLACES` env list), so production venues are unaffected until
-  ready.
+- **Gating: a separate webhook URL, no flags.** The production guide tool
+  (`guide-agent`) is shared by the production and preview agents and stays
+  untouched. A new thin route `/api/agent/guide/clips/webhook` calls the same
+  guide handler with `{ clips: true }`; the preview agent gets its own copy
+  of the guide tool pointing at it. Only that path runs the clip search,
+  offers and played-clip sources. No env lists or dynamic variables: a venue
+  gets offers by having published clips, and an agent gets them by using the
+  clips URL.
+- **The "here"-pool exclusion of `chunk_type: clip` runs on every path,**
+  and ships before the first clip is ingested, so the production guide never
+  sees clip text.
 
 ### Phase 3: Client: stop, play, restart
 
-In `app/routes/app/view.tsx`:
+In `app/routes/app/view.tsx` (the spike's version is in
+`app/routes/preview/view.tsx` and `clip.spike.ts`; move it over, replacing the
+hard-coded clip with the offer):
 
 - **`clientTools.play_clip`:**
   1. `GET /api/clip/offer?conversation_id=…` (new thin route →
      `app/server/clip.offer.server.ts`); it returns the pending offer and
      clears it. No offer → return right away and do nothing (the agent
      carries on in the same session).
-  2. Wait for `isSpeaking` to go false (max ~3 s), start the mp3, then
-     `endSession()`.
+  2. Start loading the mp3 (`ClipAudio.load`: fetch + `decodeAudioData`),
+     wait for `isSpeaking` to be quiet (max ~4 s), open the mic hold, then
+     `endSession()`. `onDisconnect` plays it.
+- **Audio unlock:** the main button's tap creates/resumes the clip
+  `AudioContext` and plays a one-sample blip, so the clip can start later
+  without a tap. If it still can't play, the clip card shows a Play button.
 - **Clip state:** a `storyRef` / store entry (`{ clip_id, title, language,
 startedAt }`) that the session handlers check:
   - `onDisconnect` during a clip: no "off" sound, no "disconnected" UI,
     log the disconnect with `reason: "clip"`.
   - `onConnect` after a clip: no "on" sound, `conversation_started` logged
     with `resumed_after_clip: <clip_id>`.
-- **Clip UI:** a new `buttonMode`/`circleMode` "clip": title, progress,
-  stop button. Tapping the main button counts as stop.
+- **Clip UI:** a white card (`ClipPlayer`): title, progress, Stop (and Play
+  when a tap is needed). Tapping the main button counts as stop.
 - **Restart** when the clip ends or is stopped: the same `startSession`
   arguments as the original start (agent, dynamic variables with the same
   `conversation_id`, voice override), with `language` = the offer's language
@@ -306,7 +405,9 @@ startedAt }`) that the session handlers check:
   first start and the restart.
 - **Failure handling:** if the restart fails (no concurrency slot, network,
   iOS refusing the mic), show the normal disconnected state with the main
-  button, so one tap reconnects. Log `clip_resume_failed`.
+  button, so one tap reconnects, and release the mic hold. Log
+  `clip resume failed`. If the mp3 can't load or play, resume with the
+  failed-clip line and tell the agent to tell the story itself.
 - If the visitor leaves the page during a clip, stop the audio; nothing to
   end on the ElevenLabs side.
 - **Agent system prompt** (ElevenLabs dashboard, each agent that uses the
@@ -327,21 +428,30 @@ startedAt }`) that the session handlers check:
     recorded clip '<title>' (clip_id)]" so the guide's follow-up rules and
     question resolution see it, and retrieval knows to add its text to the
     sources (phase 2).
-- Client steps: `clip_started`, `clip_resume_connect_ms` (clip end → agent
-  connected), `clip_resume_failed`.
+- Client funnel steps (already in the spike): `clip requested`,
+  `clip started` (`gain`, `mic_hold`, `disconnect_to_play_ms`, `source`
+  auto/tap), `clip play failed` (`stage` load/play), `clip stop pressed`,
+  `clip ended`, `clip resumed` (`resume_connect_ms`), `clip resume failed`.
 - For the restart decision: count resumed sessions with at least one user
   turn.
 
 ### Phase 5: QA and rollout
 
 - Write 3–5 Frick clips in staging (`clips/_draft-*.md` in the room
-  folders), publish by renaming, and enable offers for `frick-nyc` only
-  (`CLIP_OFFER_PLACES=frick-nyc`), on `/preview` first.
+  folders) and publish by renaming. Only the preview agent (clips webhook
+  URL) offers them, on `/preview`.
 - Check: offer rate (not every turn), accept rate, finish rate, resume
   success rate and reconnect time, follow-up questions answered correctly,
   Spanish end to end, iOS + Android + desktop.
+- Settle the clip gain (`?clipgain=`) on iPhone and Android.
 - Compare ElevenLabs minutes per visit for that venue before and after.
-- Then enable for that venue on production, then others.
+- **CloudFront plan.** The distribution is on the Free flat-rate plan.
+  Before rollout, check its monthly allowance against expected clip traffic
+  (~1 MB per minute played); if it won't fit, move to Pro/Business or
+  pay-as-you-go. The CORS policy (CORS-With-Preflight) must stay on whatever
+  behavior serves `clips/`.
+- Then point the production agent's guide tool at the clips URL (or move
+  the clips path into the main route), then other venues.
 
 ### Phase 6 (later)
 
@@ -401,7 +511,8 @@ isn't a concern.
 
 ## Files touched (expected)
 
-- New: `app/utils/ragIngest/clip.server.ts`,
+- New: `app/routes/api.agent.guide.clips.webhook.ts`,
+  `app/utils/ragIngest/clip.server.ts`,
   `app/server/guide/clip.offer.server.ts`, `app/server/clip.offer.server.ts`,
   `app/routes/api.clip.offer.ts`, `app/routes/api.clip.played.ts`,
   Supabase migration for the `clips` table (then `npm run gen:types`)
@@ -410,7 +521,8 @@ isn't a concern.
   `app/server/guide/retrieval.server.ts` (clip pool, played clips as
   sources), `app/server/api.agent.guide.webhook.server.ts`,
   `app/server/guide/prompt.server.ts`, `app/server/guide/followup.server.ts`
-  (offer counts as a question), `app/routes/app/view.tsx`, locale files
+  (offer counts as a question), `app/routes/app/view.tsx` (from the spike's
+  `preview/view.tsx`, `clip.spike.ts`, `ClipPlayer.tsx`), locale files
   (resume line), `CLAUDE.md`
 - ElevenLabs: non-blocking `play_clip` client tool + prompt line on each
-  agent.
+  agent; a copy of the guide tool pointing at the clips webhook URL.

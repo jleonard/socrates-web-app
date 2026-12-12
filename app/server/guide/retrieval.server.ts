@@ -31,6 +31,10 @@ import type { LocationContext } from "./location.server";
 //   (library.server.ts decides which libraries apply). Library chunks have
 //   no place_id, so they never match "here" or "elsewhere".
 // Other venues' own content is excluded.
+//
+// Recorded clips (`chunk_type: clip`, docs/plans/recorded-clips.md) are
+// excluded from every pool: their text is offered as audio, never used to
+// answer, so the guide can't retell a story and then offer to play it.
 
 type Match = ScoredPineconeRecord<RecordMetadata>;
 
@@ -133,6 +137,16 @@ const RERANK_MAX_CHARS = 2500;
 
 const pc = new Pinecone({ apiKey: process.env.PINECONE_API_KEY! });
 
+/** Recorded clips: offered as audio, never part of an answer's sources. */
+const NOT_CLIP = { chunk_type: { $ne: "clip" } };
+
+/** `filter` without clip chunks. */
+function withoutClips(
+  filter: Record<string, unknown>,
+): Record<string, unknown> {
+  return { $and: [filter, NOT_CLIP] };
+}
+
 /**
  * "Here" scope: this exhibition, or place-level content with no exhibition.
  * Without an exhibition (visitor is at the place level), the whole place.
@@ -210,11 +224,17 @@ export async function retrieveChunks(opts: {
   location: LocationContext;
 }): Promise<RetrievalResult> {
   const index = pc.index(INDEX);
-  const filter = buildHereFilter(opts.location);
-  const elsewhereFilter = buildElsewhereFilter(opts.location);
-  const libraryFilter = buildLibraryFilter(opts.location);
+  const filter = withoutClips(buildHereFilter(opts.location));
+  const elsewhere0 = buildElsewhereFilter(opts.location);
+  const elsewhereFilter = elsewhere0 && withoutClips(elsewhere0);
+  const library0 = buildLibraryFilter(opts.location);
+  const libraryFilter = library0 && withoutClips(library0);
+  // already excludes clips: only visual descriptions
   const visualFilter = {
-    $and: [filter, { chunk_type: { $eq: "visual_description" } }],
+    $and: [
+      buildHereFilter(opts.location),
+      { chunk_type: { $eq: "visual_description" } },
+    ],
   };
 
   // 1. embed

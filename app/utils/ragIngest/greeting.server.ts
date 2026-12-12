@@ -1,9 +1,12 @@
 import { getRedis } from "~/utils/redis.server";
-import { textToSpeech } from "../elevenlabs/tts";
 import { voiceForPlace } from "../elevenlabs/voices.server";
-import { DEFAULT_LOCALE, SupportedLocale, ttsLanguages } from "../i18n/config";
-import { translateWithLLM } from "../i18n/llmTranslate";
-import { saveAudioBuffer } from "../s3/s3";
+import { DEFAULT_LOCALE } from "../i18n/config";
+import {
+  inLocale,
+  TTS_LOCALES,
+  voiceFor,
+  voiceToS3,
+} from "./voiced.audio.server";
 
 const S3_FOLDER = "greetings";
 
@@ -64,23 +67,18 @@ export async function processGreeting(
     }
 
     await Promise.all(
-      (
-        Object.entries(ttsLanguages) as [
-          SupportedLocale,
-          (typeof ttsLanguages)[SupportedLocale],
-        ][]
-      ).map(async ([locale, { elevenlabsVoiceId }]) => {
-        const s3Key = `${S3_FOLDER}/${entity_id}-${locale}.mp3`;
-
-        const text =
-          locale === sourceLanguage
-            ? greeting
-            : await translateWithLLM(greeting, locale);
-
-        const voice =
-          locale === "en" && venueVoice ? venueVoice : elevenlabsVoiceId;
-        const audioBuffer = await textToSpeech(text, voice);
-        await saveAudioBuffer(audioBuffer, s3Key);
+      TTS_LOCALES.map(async (locale) => {
+        const text = await inLocale(
+          greeting,
+          sourceLanguage,
+          locale,
+          "spoken greetings",
+        );
+        await voiceToS3(
+          text,
+          voiceFor(locale, placeId),
+          `${S3_FOLDER}/${entity_id}-${locale}.mp3`,
+        );
       }),
     );
 
