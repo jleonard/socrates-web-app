@@ -26,6 +26,16 @@ import type { RetrievedChunk } from "./retrieval.server";
 
 const STATE_TTL_SECONDS = 6 * 60 * 60;
 
+/**
+ * A clip matching at least this well (rerank score) is offered even when
+ * one of the last two replies ended with a question: the visitor asked
+ * about the clip's own subject (du Barry questions score 0.88–1.0; "what's
+ * in this room?" 0.71). The rhythm rule is per visitor, across
+ * conversations, so without this an offer or follow-up from an earlier
+ * session blocks the clip. Override with the CLIP_STRONG env var.
+ */
+const CLIP_STRONG = Number(process.env.CLIP_STRONG ?? 0.8);
+
 /** How long an offer can be taken up. */
 const PENDING_MS = 10 * 60 * 1000;
 
@@ -148,6 +158,8 @@ export type ClipOffer = {
   teaser: string;
   minutes: number;
   language: string;
+  /** Offered despite a recent question, on a CLIP_STRONG match. */
+  strong?: boolean;
 };
 
 export type ClipTurn = {
@@ -169,8 +181,9 @@ export type ClipTurn = {
  * - matching clips the visitor already heard come back as `heard`;
  * - otherwise the best matching clip not offered or played yet is offered,
  *   if it has audio in the answer language and neither of the last two
- *   replies ended with a question (a matching clip counts as venue content,
- *   so this holds even when retrieval found nothing else).
+ *   replies ended with a question, or it matches at CLIP_STRONG or above (a
+ *   matching clip counts as venue content, so this holds even when
+ *   retrieval found nothing else).
  */
 export async function prepareClipTurn(opts: {
   conversationId: string | undefined;
@@ -214,13 +227,17 @@ export async function prepareClipTurn(opts: {
 
   const offer = await pickOffer({
     state,
-    candidates: candidates.map((c) => c.clip_id),
+    candidates,
     history: opts.history,
     language,
     pending: Boolean(pending),
   });
   log.offer = offer.offer
-    ? { clip_id: offer.offer.clip_id, language: offer.offer.language }
+    ? {
+        clip_id: offer.offer.clip_id,
+        language: offer.offer.language,
+        ...(offer.offer.strong && { strong: true }),
+      }
     : null;
   log.skipped = offer.skipped;
 
@@ -229,7 +246,7 @@ export async function prepareClipTurn(opts: {
 
 async function pickOffer(opts: {
   state: ClipState;
-  candidates: string[];
+  candidates: { clip_id: string; rerank: number | null | undefined }[];
   history: AgentChatMessage[];
   language: string | null;
   pending: boolean;
@@ -239,8 +256,12 @@ async function pickOffer(opts: {
   // the visitor is answering the last offer
   if (opts.pending) return { offer: null, skipped: "offer pending" };
   if (!language) return { offer: null, skipped: "no language" };
-  // same rhythm as follow-up suggestions, minus the grounded condition
-  if (!followUpAllowed(opts.history, "grounded")) {
+  // same rhythm as follow-up suggestions, minus the grounded condition,
+  // unless the clip matches strongly (no rerank score = fallback: not strong)
+  const rhythmOk = followUpAllowed(opts.history, "grounded");
+  const strong = (c: { rerank: number | null | undefined }) =>
+    typeof c.rerank === "number" && c.rerank >= CLIP_STRONG;
+  if (!rhythmOk && !opts.candidates.some(strong)) {
     return { offer: null, skipped: "recent question" };
   }
 
@@ -249,7 +270,12 @@ async function pickOffer(opts: {
     ...state.played.map((p) => p.clip_id),
   ]);
   const reasons: string[] = [];
-  for (const clipId of opts.candidates) {
+  for (const candidate of opts.candidates) {
+    const clipId = candidate.clip_id;
+    if (!rhythmOk && !strong(candidate)) {
+      reasons.push(`${clipId}: recent question`);
+      continue;
+    }
     if (seen.has(clipId)) {
       reasons.push(`${clipId}: already offered`);
       continue;
@@ -273,6 +299,7 @@ async function pickOffer(opts: {
         teaser: text.teaser ?? text.title,
         minutes: Math.max(1, Math.round(entry.duration_s / 60)),
         language,
+        ...(!rhythmOk && { strong: true }),
       },
       skipped: null,
     };

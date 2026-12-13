@@ -347,7 +347,10 @@ With the minimal phase 3 client on `/preview`. What was built:
   the story if the visitor said yes to it here; matching clips already
   played → their script is a source; else offer the best matching clip not
   offered or played, with audio in the answer language, if neither of the
-  last two replies ended with a question. A matching clip counts as venue
+  last two replies ended with a question, or if it matches at `CLIP_STRONG`
+  (env, default 0.8) or above (decided Dec 13: the rhythm rule is per
+  visitor, across conversations, so an offer from an earlier session
+  blocked a 0.93 du Barry match). A matching clip counts as venue
   content (decided Dec 12), so it's offered even when nothing else matched.
 - `prompt.server.ts`: the offer instruction (teaser, length in words, "the
   whole story" when the answer already touched on it) replaces the
@@ -396,6 +399,19 @@ iPhone Safari, then Android Chrome):
 6. New conversation in Spanish: offer, play (Spanish mp3, Sofia), resume line
    in Spanish, a follow-up in Spanish.
 7. Once: decline the offer ("no thanks"), then once: stop the clip halfway.
+
+Desktop, Dec 13, first tries:
+
+- The agent sent "yes" to the guide instead of calling `play_clip`: three
+  prompt rules ("a yes to something you suggested → guide-agent") beat the
+  one clip line. Fixed in the preview agent's prompt: each of those rules
+  now names the `play_clip` exception, and the "Recorded clips" section
+  says not to call the guide on a yes and to deliver a story the guide
+  returns as-is (before, "don't retell the clip" left the agent silent on
+  the guide's fallback). The production agent needs the same edits in
+  phase 5.
+- "What's in this room?" matched the clip at 0.71 (it got an offer
+  instruction; the reply didn't end with the offer). Watch for `CLIP_MIN`.
 
 QA: `npx tsx app/scripts/qa/clips.ts --since <start> [--user <uuid>]` prints
 each conversation's guide turns (`details.clips`), what was said, clip funnel
