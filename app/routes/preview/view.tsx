@@ -21,6 +21,7 @@ import { pickFirstMessage } from "~/utils/elevenlabs/firstMessages";
 import { logAppEventFromClient } from "~/utils/events/appEvents.client";
 import { DEFAULT_LOCALE } from "~/utils/i18n/config";
 import {
+  setAppConversation,
   setConversationTag,
   setPlaceTag,
   setVisitorScope,
@@ -556,6 +557,7 @@ const ParentComponent: React.FC = () => {
         resume?.conversationId ??
         crypto.randomUUID().split("-").slice(0, 2).join("-");
       appConversationIdRef.current = conversation_id;
+      setAppConversation(conversation_id);
       try {
         // without the mic the SDK would only ask again and fail again: stop
         // here, MicHelp says what to do

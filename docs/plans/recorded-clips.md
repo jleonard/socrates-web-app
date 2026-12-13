@@ -1,7 +1,9 @@
 # Plan: recorded clips inside the voice conversation
 
-Status: draft, Dec 2026. Phase 0 done (Dec 6); the spike is on `main`, on
-`/preview` only.
+Status (Dec 12, 2026): phase 0 done (Dec 6); phase 1 deployed (the
+Fragonard Room clip `du-barry-sent-them-back` is live, en + es); phase 2
+committed on `feature/cache-audio` (48e8684), not deployed, not yet tried in
+a browser. All on `/preview` only.
 
 ## Goal
 
@@ -227,7 +229,9 @@ replace that prompt workaround anyway.
 
 ### Phase 1: Writing and storing clips
 
-**Status (Dec 12): built and tested locally, not deployed.** A throwaway
+**Status (Dec 12): deployed.** `du-barry-sent-them-back` is in the Frick's
+Fragonard Room (`clips` row `ready`: en 95 s, es 111 s; both mp3s send
+`Access-Control-Allow-Origin`). Before deploying, a throwaway
 clip ran through voicing (en + es in ~15 s), registry, CloudFront (CORS ok)
 and delete. `utils/ragIngest/clip.ts`
 (paths, ids, kinds), `clip.server.ts` (audio, registry, delete),
@@ -325,8 +329,9 @@ estimated from the mp3 size (128 kbps).
 
 ### Phase 2: The guide offers clips
 
-**Status (Dec 12): built and tested locally against the Frick, not
-deployed.** With the minimal phase 3 client on `/preview`. What was built:
+**Status (Dec 12): built and tested locally against the Frick (handlers
+called directly), not deployed, not yet tried in a browser or on phones.**
+With the minimal phase 3 client on `/preview`. What was built:
 
 - `/api/agent/guide/clips/webhook` (temporary) runs the guide with
   `{ clips: true }`; `/api/agent/guide/webhook` is unchanged (tested: no clip
@@ -365,6 +370,38 @@ about The Meeting", "where is the restroom?", "why are these here and not
 in France?" don't reach 0.3; after playing, "who did she give the
 commission to instead?" is answered from the script; "yes please" sent to
 the guide makes it tell the story itself.
+
+#### Browser test (phase 2 + 3 on `/preview`)
+
+Before testing:
+
+1. Deploy `feature/cache-audio`. Until then `/api/agent/guide/clips/webhook`,
+   `/api/clip/offer` and `/api/clip/played` don't exist in production.
+2. ElevenLabs, "wonderway - preview" only: replace its `guide-agent` tool
+   (shared with production, which keeps it) with a copy whose URL is
+   `https://app.wonderway.ai/api/agent/guide/clips/webhook`, same name,
+   description and parameters. Delete the prompt's "TEMPORARY (test only)"
+   paragraph from the spike: the guide makes the offers now.
+
+Script, at `/preview?place=frick-fragonard-room&agent=preview` (desktop, then
+iPhone Safari, then Android Chrome):
+
+1. "What is this room?": answered, no offer (doesn't reach `CLIP_MIN`).
+2. "Why did Madame du Barry send these paintings back?": answered, ends with
+   the offer of a recorded story.
+3. "Yes": the agent says a few words, the session ends, the clip plays
+   (loud enough?), "Any questions about that story?" comes back with no tap.
+4. "Who did she give the commission to instead?": answered from the script.
+5. Ask about du Barry again: no second offer.
+6. New conversation in Spanish: offer, play (Spanish mp3, Sofia), resume line
+   in Spanish, a follow-up in Spanish.
+7. Once: decline the offer ("no thanks"), then once: stop the clip halfway.
+
+QA: `npx tsx app/scripts/qa/clips.ts --since <start> [--user <uuid>]` prints
+each conversation's guide turns (`details.clips`), what was said, clip funnel
+steps and `clip_played`, then a funnel count. Funnel events carry
+`app_conversation_id` (our id, kept across the restart) so they join
+`agent_history` and `clip_played`.
 
 Original design:
 

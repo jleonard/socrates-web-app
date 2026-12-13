@@ -44,6 +44,16 @@ export function setPlaceTag(place: string | null) {
   if (funnelContext) funnelContext = { ...funnelContext, place };
 }
 
+/**
+ * Our own conversation id (the guide's `conversation_id`, kept across a
+ * clip's restart), added to every funnel event so they join agent_history
+ * and clip_played. Funnel events' own `conversation_id` is ElevenLabs'.
+ */
+export function setAppConversation(conversationId: string | null) {
+  if (funnelContext)
+    funnelContext = { ...funnelContext, app_conversation_id: conversationId };
+}
+
 /** Tags the current ElevenLabs conversation, to jump between Sentry and ElevenLabs. */
 export function setConversationTag(conversationId: string | null) {
   Sentry.setTag("conversation_id", conversationId ?? "none");
@@ -107,7 +117,11 @@ const FUNNEL_STEPS: ReadonlySet<AppStep> = new Set<AppStep>([
   "clip resume failed",
 ]);
 
-let funnelContext: { user_id: string; place: string | null } | null = null;
+let funnelContext: {
+  user_id: string;
+  place: string | null;
+  app_conversation_id?: string | null;
+} | null = null;
 
 export function step(
   name: AppStep,
