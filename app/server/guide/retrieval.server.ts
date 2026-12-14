@@ -47,7 +47,8 @@ export type RetrievalSearch =
   | "visual"
   | "elsewhere"
   | "library"
-  | "clip";
+  | "clip"
+  | "carried";
 
 export type RetrievedChunk = {
   id: string;
@@ -60,6 +61,8 @@ export type RetrievedChunk = {
   rerank: number | null;
   /** Selection pass that picked this chunk (see selectChunks); null if not selected. */
   pass: 1 | 2 | null;
+  /** Brought over from the reply that made a follow-up offer (offer.sources.server.ts). */
+  carried?: boolean;
   metadata: RecordMetadata;
 };
 
@@ -81,6 +84,7 @@ export type RetrievalResult = {
     elsewhere_raw: number;
     library_raw: number;
     clip_raw: number;
+    carried_raw: number;
     candidates: number;
     final: number;
   };
@@ -245,6 +249,13 @@ export async function retrieveChunks(opts: {
   location: LocationContext;
   /** Also search for recorded clips to offer (the clips webhook). */
   clips?: boolean;
+  /**
+   * Chunks behind the follow-up the last reply suggested
+   * (offer.sources.server.ts). Reranked with the rest and gated like them,
+   * so they're used if the visitor takes up the offer and dropped if they
+   * ask something else; the searches alone can miss them.
+   */
+  carried?: RetrievedChunk[];
 }): Promise<RetrievalResult> {
   const index = pc.index(INDEX);
   const filter = withoutClips(buildHereFilter(opts.location));
@@ -333,9 +344,35 @@ export async function retrieveChunks(opts: {
   // clip chunks never match the other filters
   clip.forEach(({ ns, m }) => add("clip", ns, m, "clip"));
 
-  const candidates = [...byId.values()].filter(
+  const found = [...byId.values()].filter(
     (c) => c.dense >= DENSE_FLOOR && typeof c.metadata.text === "string",
   );
+  // carried chunks skip the recall floor: they're here because the search
+  // may not find them. dense 0, as it's no score for this query, so the
+  // reranker-failure fallback never picks one.
+  const carried = (opts.carried ?? []).filter(
+    (c) =>
+      typeof c.metadata?.text === "string" &&
+      c.pool !== "clip" &&
+      !found.some((f) => f.id === c.id),
+  );
+  for (const f of found) {
+    if (opts.carried?.some((c) => c.id === f.id)) {
+      f.carried = true;
+      f.searches.push("carried");
+    }
+  }
+  const candidates = [
+    ...found,
+    ...carried.map((c) => ({
+      ...c,
+      searches: ["carried" as const],
+      dense: 0,
+      rerank: null,
+      pass: null,
+      carried: true,
+    })),
+  ];
 
   const counts = {
     general_raw: general.length,
@@ -343,6 +380,7 @@ export async function retrieveChunks(opts: {
     elsewhere_raw: elsewhere.length,
     library_raw: library.length,
     clip_raw: clip.length,
+    carried_raw: opts.carried?.length ?? 0,
     candidates: candidates.length,
     final: 0,
   };

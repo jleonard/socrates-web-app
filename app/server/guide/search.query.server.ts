@@ -35,7 +35,7 @@ Rules:
 - Always write search_query in ${name}, the language of the museum's content, whatever language the visitor used. Translate it if needed; never return it in another language.
 - One standalone question or noun phrase, max 25 words.
 - Keep names, objects, specimens and catalog numbers (e.g. "AMNH 9951") exactly as given. Do not translate or correct them.
-- If a name looks like a speech-to-text mishearing of a name used earlier in the conversation, use the earlier spelling.
+- If a name looks like a speech-to-text mishearing of a name used earlier in the conversation, use the earlier spelling. The same goes for an ordinary word that doesn't fit and sounds like a name or place just mentioned ("What is newborn?" after talk of Newburgh -> "What is Newburgh?").
 - Remove instructions about the answer ("briefly", "describe", "without too much detail", "if available").
 - Remove facts the visitor asserts; keep only what they are asking.
   ("Confirm: X is a curator at Y" -> "Who is X?")

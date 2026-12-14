@@ -9,6 +9,10 @@ import {
 } from "./guide/cache.server";
 import { prepareClipTurn, recordOffer } from "./guide/clips.server";
 import { endsWithQuestion, followUpAllowed } from "./guide/followup.server";
+import {
+  loadOfferSources,
+  saveOfferSources,
+} from "./guide/offer.sources.server";
 import { saveTurn } from "./guide/save.turn.server";
 import { getChatHistory } from "./guide/chat.history.server";
 import { chooseAnswerLanguage } from "./guide/visitor.language";
@@ -232,6 +236,9 @@ async function guideWebhook(
         ]),
     );
     loggingDetails.content_language = contentLanguage;
+    // the chunks behind a follow-up the last reply suggested, if any; a
+    // Redis read, done while the search query is written
+    const carriedPromise = loadOfferSources(user_id, chatHistory);
     const searchStartMs = Date.now();
     const {
       searchQuery,
@@ -282,6 +289,7 @@ async function guideWebhook(
       searchQuery,
       location: locationContext,
       clips: opts.clips,
+      carried: await carriedPromise,
     });
     // a served cache hit returns without awaiting retrieval; don't let its
     // failure become an unhandled rejection (awaiting below still throws)
@@ -335,6 +343,7 @@ async function guideWebhook(
      * reranked together.
      */
     const retrieval = await retrievalPromise;
+    const chunks = retrieval.chunks;
     // from the end of the search query to retrieval done, i.e. what the
     // cache lookup and retrieval together cost on the critical path
     loggingDetails.timing.retrieval_wall_ms =
@@ -357,6 +366,7 @@ async function guideWebhook(
         rerank: c.rerank,
         selected: retrieval.chunks.includes(c),
         pass: c.pass,
+        carried: c.carried ?? false,
       })),
     };
     Object.assign(loggingDetails.timing, retrieval.timings);
@@ -384,7 +394,7 @@ async function guideWebhook(
      */
     const followUp = followUpAllowed(
       chatHistory,
-      retrieval.chunks.length > 0 ? "grounded" : "general",
+      chunks.length > 0 ? "grounded" : "general",
     );
 
     /*
@@ -411,7 +421,7 @@ async function guideWebhook(
       visitorWords: heardWords,
       language: answerLanguage,
       history: chatHistory,
-      chunks: retrieval.chunks,
+      chunks,
       venueContext,
       location: locationContext,
       followUp,
@@ -437,6 +447,10 @@ async function guideWebhook(
       },
       // the offer must be recorded before the agent can act on it
       beforeClose: async (reply) => {
+        // a follow-up suggestion: keep its chunks for the next turn
+        if (followUp && !clipTurn?.offer && endsWithQuestion(reply)) {
+          await saveOfferSources(user_id, reply, chunks);
+        }
         const offer = clipTurn?.offer;
         if (!offer || !conversation_id) return;
         const made = endsWithQuestion(reply);
