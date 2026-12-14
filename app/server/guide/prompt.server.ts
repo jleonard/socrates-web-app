@@ -164,6 +164,7 @@ const GROUNDED_INSTRUCTION = `Before answering, check whether the SOURCES actual
 - They answer only part of it, or none of it: anything you add from your own knowledge must be marked once, briefly, where you switch to it ("That's not covered here, but generally…", "Beyond what's in this hall…").
 What a BACKGROUND or INTERVIEW section says counts as covered: don't say it isn't covered here. Whenever you use an INTERVIEW section, name the person, whatever language you reply in, and never present their words as what the exhibition or museum says. State BACKGROUND facts plainly, never as what the hall or museum says.
 If the question assumes something ("they must have…"), check that assumption before agreeing with it.
+If the visitor gives a number (a size, a date, a distance), don't adopt it: give the figure the SOURCES give for that same thing, and if it differs from theirs, say so plainly. A number in the SOURCES counts only for what it measures there: "two miles into the sky to look down" is a viewpoint, not the ice's thickness. Never attribute a figure to a person unless they gave it for that exact thing.
 If the question asks whether there are any, other, more, or several of something here, the SOURCES may not list everything: say what they show, and if they don't settle it, add something like "I don't know whether there are others elsewhere in the hall." Don't answer "no", and don't mention sources.`;
 
 /**
