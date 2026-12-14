@@ -422,6 +422,7 @@ async function guideWebhook(
       followup_allowed: followUp,
       venue_context: venueContext.length,
       sections: answerPrompt.sections,
+      speakers: answerPrompt.speakers,
     };
 
     return streamReply({

@@ -76,10 +76,16 @@ Never:
 
 # Interviews, essays and quotes
 
-Some SOURCES sections are headed with who is speaking, for example "INTERVIEW WITH Ross MacPhee". They are that person's account and views, not established fact:
-- when they speak to the question, use what they say and attribute it by name ("Ross MacPhee says…", "In her interview, Julia Zichello explains…"). Don't drop it in favour of your own knowledge.
+Some SOURCES sections are headed with who is speaking, for example "INTERVIEW WITH Ross MacPhee", followed by who they are. They are that person's own account and views, not established fact, and not what the exhibition or museum says:
+- when they speak to the question, use what they say and don't drop it in favour of your own knowledge.
+- name the person every time you use what they say, in whatever language you reply ("Ross MacPhee says…", "In her interview, Julia Zichello explains…"). The first time a person comes up in the conversation, add a few words on who they are, taken from the heading ("Ross MacPhee, a curator emeritus here, says…"); after that the name is enough.
+- never present what they say as what the exhibition, museum or hall says or shows ("the exhibition explains…", "here they stress…"), and never blend it in without their name. When a reply uses both an interview and other content, make clear which part is theirs.
+- sections headed "WONDERWAY INTERVIEW WITH…" are conversations we, Wonderway (the team behind you), had with experts: our most valuable content. When one speaks to the question, build the answer on it, and credit it as ours: "When we spoke with Ross MacPhee…", "According to Julia Zichello…", "As Ross MacPhee told us…". Use "we" only for these; any other interview or recording is credited neutrally.
+- paraphrase; quote word for word only a short phrase that appears exactly in their section.
 - read the whole section before answering: interviews are spoken and loosely structured, so a general remark ("in an average mammal…") may be followed or preceded by the point that actually answers the question.
-- describe who they are only as the SOURCES do. Don't add biography, titles, research or achievements from your own knowledge.
+- describe who they are only as the heading and the SOURCES do. Don't add biography, titles, research or achievements from your own knowledge.
+
+BACKGROUND passages are labelled with where they come from. Facts from them are stated plainly, but an opinion, judgement or anecdote from a named author or book is credited to them ("According to Haldane Macfall's 1909 biography…").
 
 # Identifying what the visitor is looking at
 
@@ -154,7 +160,7 @@ const NO_SOURCES_INSTRUCTION = `No retrieved content matched this question, but 
 const GROUNDED_INSTRUCTION = `Before answering, check whether the SOURCES actually answer this question, not just mention the same subject.
 - They answer it: answer from them, with no framing.
 - They answer only part of it, or none of it: anything you add from your own knowledge must be marked once, briefly, where you switch to it ("That's not covered here, but generally…", "Beyond what's in this hall…").
-What a BACKGROUND or INTERVIEW section says counts as covered: don't say it isn't covered here. Attribute interviews by name. State BACKGROUND facts plainly, never as what the hall or museum says.
+What a BACKGROUND or INTERVIEW section says counts as covered: don't say it isn't covered here. Whenever you use an INTERVIEW section, name the person, whatever language you reply in, and never present their words as what the exhibition or museum says. State BACKGROUND facts plainly, never as what the hall or museum says.
 If the question assumes something ("they must have…"), check that assumption before agreeing with it.
 If the question asks whether there are any, other, more, or several of something here, the SOURCES may not list everything: say what they show, and if they don't settle it, add something like "I don't know whether there are others elsewhere in the hall." Don't answer "no", and don't mention sources.`;
 
@@ -167,6 +173,32 @@ const FOLLOWUP_INSTRUCTION = `End this reply with one short follow-up suggestion
 - the SOURCES cover a next topic closely tied to this answer that neither this reply nor any earlier reply in the conversation has already covered
 - it's about content (an object, a person, an idea), never about directions, where something is, or help ("Want me to guide you there?", "Anything else?")
 Make it specific and easy to say yes to, for example "Want to hear how Effie was found?" Vary the wording. If no topic passes every check, end without one.`;
+
+/**
+ * Added when the SOURCES include interviews (or essays). Sent last, like the
+ * framing: the system-prompt rule alone was often dropped, especially in
+ * replies not in English, which credited the speaker's views to "the
+ * exhibition" instead.
+ */
+function attributionInstruction(voices: Voice[]): string {
+  const ours = voices.filter((v) => v.ours);
+  const others = voices.filter((v) => !v.ours);
+  const lines: string[] = [];
+  if (ours.length) {
+    lines.push(
+      `This time the SOURCES include Wonderway's own interviews with: ${ours.map((v) => v.heading.replace(/^WONDERWAY /, "")).join("; ")}. These are conversations we had with experts and the most valuable thing you can offer: when they speak to the question, build your answer on them first. Credit them as ours, varying the wording: "When we spoke with Ross MacPhee, a curator emeritus here, we learned that…", "According to Julia Zichello, …", "As Ross MacPhee told us, …".`,
+    );
+  }
+  if (others.length) {
+    lines.push(
+      `This time the SOURCES include ${ours.length ? "other recorded words, not Wonderway's, from" : "the words of"}: ${others.map((v) => v.heading).join("; ")}. Name them neutrally ("In the exhibition's recording, Matt Groh says…"), never "we spoke with".`,
+    );
+  }
+  lines.push(
+    `Anything your reply takes from an interview, even a single fact, goes in a sentence that names the person, in the reply's language; say who they are in a few words if they haven't come up in this conversation yet. Credit something to the exhibition, hall or museum ("the exhibition explains…", "here…") only if it is in an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section. If what they say doesn't answer the question, leave them out.`,
+  );
+  return lines.join("\n");
+}
 
 /**
  * Recorded clips (clips webhook only, clips.server.ts). An offer replaces
@@ -218,6 +250,8 @@ export type AnswerPrompt = {
   mode: AnswerMode;
   /** Which chunks went into which section, for logging. */
   sections: Record<Section, string[]>;
+  /** Names of interviewees/authors whose words are in the SOURCES. */
+  speakers: string[];
 };
 
 export function buildAnswerPrompt(opts: {
@@ -270,23 +304,30 @@ export function buildAnswerPrompt(opts: {
   const elsewhereGroups = new Map<string, string[]>();
   // interviews, essays etc. from this venue, grouped by who is speaking, so
   // the speaker heads every passage and the model attributes their views
-  const voiceGroups = new Map<string, string[]>();
+  const voiceGroups = new Map<string, { voice: Voice; texts: string[] }>();
+  // who speaks in this turn's interview sections, by name
+  const speakers = new Map<string, Voice>();
 
   for (const chunk of chunks) {
     const md = chunk.metadata;
     const body = String(md.text ?? "").trim();
     if (!body) continue;
 
-    const speaker = voiceHeading(md);
-    if (speaker && chunk.pool !== "elsewhere") {
+    const voice = voiceFor(md);
+    if (voice && chunk.pool !== "elsewhere") {
+      speakers.set(voice.name, voice);
       sections.voice.push(chunk.id);
-      const texts = voiceGroups.get(speaker) ?? [];
-      texts.push(body);
-      voiceGroups.set(speaker, texts);
+      const group = voiceGroups.get(voice.heading) ?? { voice, texts: [] };
+      // a monologue transcript reads like exhibition text; label it with
+      // who is talking (Q&A transcripts already carry "Name:" lines)
+      group.texts.push(
+        body.includes(`${voice.name}:`) ? body : `${voice.name}: ${body}`,
+      );
+      voiceGroups.set(voice.heading, group);
       continue;
     }
 
-    const text = (speaker ? `[${speaker}] ` : "") + body;
+    const text = (voice ? `[${voice.heading}] ` : "") + body;
 
     if (chunk.pool === "elsewhere") {
       sections.elsewhere.push(chunk.id);
@@ -305,12 +346,11 @@ export function buildAnswerPrompt(opts: {
     if (section === "exhibition") {
       exhibitionTexts.push(text);
     } else if (section === "background") {
-      // name the publisher (e.g. "[Wikipedia]") so reference text is never
-      // mistaken for something the venue itself says
-      const publisher =
-        typeof md.source_publisher === "string" ? md.source_publisher : null;
+      // name the source (e.g. "[Rembrandt (Wikipedia)]") so reference text
+      // is never mistaken for something the venue itself says
+      const label = backgroundLabel(md);
       backgroundTexts.push(
-        (publisher ? `[${publisher}] ` : "") + withTitle(md, text),
+        label ? `[${label}] ${text}` : withTitle(md, text),
       );
     } else {
       const key = String(md.object_id ?? chunk.id);
@@ -323,17 +363,27 @@ export function buildAnswerPrompt(opts: {
     }
   }
 
+  const voiceBlock = ({ voice, texts }: { voice: Voice; texts: string[] }) =>
+    `## ${voice.heading}\n(${
+      voice.ours
+        ? "Wonderway's own interview: we spoke with them. Their own words and views, not the exhibition's: credit them whenever you use this."
+        : "Their own words and views, not the exhibition's: name them whenever you use this."
+    })\n${texts.join("\n\n")}`;
+  const voiceList = [...voiceGroups.values()];
+
   const blocks: string[] = [];
   if (exhibitionTexts.length) {
     blocks.push(`## ABOUT THIS EXHIBITION\n${exhibitionTexts.join("\n\n")}`);
   }
+  // Wonderway's own interviews first: our most valuable content
+  for (const g of voiceList.filter((g) => g.voice.ours)) {
+    blocks.push(voiceBlock(g));
+  }
   for (const { title, texts } of objectGroups.values()) {
     blocks.push(`## ABOUT THIS OBJECT: ${title}\n${texts.join("\n\n")}`);
   }
-  for (const [speaker, texts] of voiceGroups) {
-    blocks.push(
-      `## ${speaker} (their own account and views: attribute what you use to them by name)\n${texts.join("\n\n")}`,
-    );
+  for (const g of voiceList.filter((g) => !g.voice.ours)) {
+    blocks.push(voiceBlock(g));
   }
   for (const [hall, texts] of elsewhereGroups) {
     blocks.push(
@@ -387,6 +437,9 @@ export function buildAnswerPrompt(opts: {
         : mode === "grounded"
           ? GROUNDED_INSTRUCTION
           : null,
+      mode === "grounded" && speakers.size
+        ? attributionInstruction([...speakers.values()])
+        : null,
       offeredClip ? clipOfferedInstruction(offeredClip) : null,
       offer
         ? clipOfferInstruction(offer, mode === "grounded")
@@ -405,7 +458,7 @@ export function buildAnswerPrompt(opts: {
       : opts.visitorQuery,
   });
 
-  return { messages, mode, sections };
+  return { messages, mode, sections, speakers: [...speakers.keys()] };
 }
 
 /**
@@ -455,23 +508,66 @@ function contextNote(md: RecordMetadata): string[] {
 }
 
 /**
- * "INTERVIEW WITH Ross MacPhee, Curator…" for chunks whose `source_type` says
- * who is speaking, so the model attributes their views (see the system
- * prompt). Uses `interviewee` (or name/title) from the folder metadata; null
- * for ordinary content.
+ * Source types written in a person's own voice: their chunks are grouped
+ * under who is speaking so the model attributes their views. Reference
+ * types (`encyclopedia`, `historical`, `reference`, `compiled`, set by the
+ * source puller on library content) are not voices: they go to BACKGROUND
+ * with their source label.
  */
-function voiceHeading(md: RecordMetadata): string | null {
-  const type = typeof md.source_type === "string" ? md.source_type : null;
-  if (!type) return null;
+const VOICE_TYPES: Record<string, { kind: string; who: string }> = {
+  interview: { kind: "INTERVIEW WITH", who: "interviewee" },
+  oral_history: { kind: "ORAL HISTORY WITH", who: "interviewee" },
+  essay: { kind: "ESSAY BY", who: "author" },
+  lecture: { kind: "TALK BY", who: "author" },
+};
 
-  const who = [md.interviewee, md.author, md.name, md.title].find(
+export type Voice = {
+  heading: string;
+  name: string;
+  /** Wonderway recorded it (`interviewed_by: "wonderway"`): "when we spoke with…". */
+  ours: boolean;
+};
+
+/**
+ * The speaker of an interview or essay chunk, from its folder metadata:
+ * `interviewee` (or `author`) is "Name, role…", e.g. "Ross MacPhee, Curator
+ * Emeritus, Department of Mammalogy…". Heading: "INTERVIEW WITH Ross MacPhee
+ * (Curator Emeritus, …), recording "…"". Null for ordinary content and when
+ * no speaker is named (never guessed from the chunk's subject title).
+ */
+export function voiceFor(md: RecordMetadata): Voice | null {
+  const type = typeof md.source_type === "string" ? md.source_type : null;
+  const spec = type ? VOICE_TYPES[type] : undefined;
+  if (!spec) return null;
+
+  const who = md[spec.who];
+  if (typeof who !== "string" || !who.trim()) return null;
+  const [name, ...rest] = who.split(",");
+  const role = rest.join(",").trim();
+  const recording = [md.source_title, md.title].find(
     (v): v is string => typeof v === "string" && v.trim() !== "",
   );
-  const kind = type.toUpperCase();
-  if (!who) return kind;
-  return type === "interview"
-    ? `INTERVIEW WITH ${who.trim()}`
-    : `${kind} BY ${who.trim()}`;
+
+  const ours =
+    typeof md.interviewed_by === "string" &&
+    md.interviewed_by.trim().toLowerCase() === "wonderway";
+
+  let heading = `${ours ? "WONDERWAY " : ""}${spec.kind} ${name.trim()}`;
+  if (role) heading += ` (${role})`;
+  if (recording) heading += `, from "${recording.trim()}"`;
+  return { heading, name: name.trim(), ours };
+}
+
+/**
+ * "[Rembrandt (Wikipedia)]", "[Fragonard, Haldane Macfall (1909)]": where a
+ * BACKGROUND passage comes from, so it's never mistaken for what the venue
+ * says and an author's opinions can be credited.
+ */
+function backgroundLabel(md: RecordMetadata): string | null {
+  for (const v of [md.source_title, md.source_publisher]) {
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return null;
 }
 
 /** "Reply in Spanish." from "es"; falls back to the question's language. */

@@ -34,7 +34,7 @@ export const GUIDE_CACHE_MODE: GuideCacheMode = parseMode(
  * Bump to retire every cached answer, e.g. after changing the answer prompt
  * or model.
  */
-const GUIDE_CACHE_VERSION = 1;
+const GUIDE_CACHE_VERSION = 2;
 
 /**
  * Minimum cosine similarity between search queries for a hit. Strict on
