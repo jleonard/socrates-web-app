@@ -197,7 +197,8 @@ function attributionInstruction(voices: Voice[]): string {
     );
   }
   lines.push(
-    `Anything your reply takes from an interview, even a single fact, goes in a sentence that names the person, in the reply's language; say who they are in a few words if they haven't come up in this conversation yet. Credit something to the exhibition, hall or museum ("the exhibition explains…", "here…") only if it is in an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section. If what they say doesn't answer the question, leave them out.`,
+    `Anything your reply takes from an interview, even a single fact, goes in a sentence that names the person, in the reply's language; say who they are in a few words if they haven't come up in this conversation yet. Credit something to the exhibition, hall or museum ("the exhibition explains…", "here…") only if it is in an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section.
+An interview doesn't have to answer the question word for word to count. If your reply makes a point they also make, even one you'd know anyway (who hunted mammoths, what tools people had), make it as theirs and name them: that's what makes this answer worth hearing here. Leave them out only if nothing they say bears on the question.`,
   );
   return lines.join("\n");
 }
