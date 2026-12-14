@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "status": "draft",
   "prepared": "2026-12-08",
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "place": {
     "name": "The Met Cloisters",
     "city": "New York",
@@ -85,7 +85,7 @@
     },
     {
       "title": "Hard history, stated plainly.",
-      "body": "Barnard bought architecture out of French villages, and France tightened its export protections partly in response. Rockefeller Jr.'s fortune comes with Ludlow (1914). The Fuentidueña apse is a loan from Spain. The Cloisters Cross was bought in 1963 from Ante Topić Mimara, whose account of its origin has been questioned. The guide gives these as facts, not as a triumph of collecting."
+      "body": "Barnard took buildings and sculpture out of French villages and abbeys, and at least one object he sold (Boston, 1924) came with misleading provenance. Rockefeller Jr. was widely blamed for the 1914 Ludlow Massacre. The Fuentidueña apse is a loan from Spain. The Cloisters Cross's history before the collector Ante Topić Mimara is unknown. The place prompt states these as facts, not as a triumph of collecting."
     }
   ],
   "exhibitions": [
@@ -516,14 +516,6 @@
       ]
     },
     {
-      "folder": "about/met-bulletin-*",
-      "scope": "venue",
-      "what": "The Met's own 1925–1930 Bulletin reports on the Cloisters (historical)",
-      "sources": [
-        "met-bulletin"
-      ]
-    },
-    {
       "folder": "about/collection-overview",
       "scope": "venue",
       "what": "Rooms and what's in them, written from the open data",
@@ -596,14 +588,14 @@
     {
       "id": "met-bulletin",
       "name": "Bulletin of the Metropolitan Museum of Art, 1925–1930",
-      "status": "ingest",
+      "status": "verify",
       "license": "Public domain (US): published 1930 or earlier",
       "scope": "venue",
       "gives": "The Met's own reports from when it bought Barnard's cloisters (1925) and opened them as a branch (1926). Tagged historical.",
       "access": "Internet Archive (sim_metropolitan-museum-of-art-new-york-bulletin_*)",
-      "volume": "2 issues (July 1925, May 1926); the rest only mention the Cloisters in passing. OCR mixes columns in places.",
+      "volume": "Rejected for now: the OCR of the July 1925 and May 1926 issues interleaves the page's columns, so the text is unreadable. Usable only after re-OCR or a hand-cleaned transcription.",
       "checked": "2026-12-08",
-      "decision": null
+      "decision": "rejected"
     },
     {
       "id": "getty-ulan",
@@ -691,7 +683,7 @@
       "policy": "As for the Frick: 1/s (Wikidata SPARQL 2 s apart), maxlag, backoff, cache by revision."
     }
   ],
-  "staging_layout": "/wonderway rag/places/_met-cloisters/\n  _review/manifest.json, manifest.html, pull.json\n  metadata.json   {\"place_id\":\"met-cloisters\",\"place_name\":\"The Met Cloisters\"}\n  libraries.json\n  about/  history/  met-bulletin-…/  collection-overview/\n  exhibitions/\n    cuxa-cloister/  metadata.json  libraries.json  <object>/ (met.md, wikipedia, vision/)\n    … (19 rooms)\n  _unassigned-objects/   ← on view in a gallery no room lists (should be empty)\n/wonderway rag/_library/\n  romanesque-art/ gothic-art/ … christian-iconography/books/TheGoldenLegendV1…7/\n\nTo go live: rename _met-cloisters → met-cloisters and publish the libraries.",
+  "staging_layout": "/wonderway rag/places/_met-cloisters/\n  _review/manifest.json, manifest.html, pull.json\n  metadata.json   {\"place_id\":\"met-cloisters\",\"place_name\":\"The Met Cloisters\"}\n  libraries.json\n  about/  history/  collection-overview/\n  exhibitions/\n    cuxa-cloister/  metadata.json  libraries.json  <object>/ (met.md, wikipedia, vision/)\n    … (19 rooms)\n  _unassigned-objects/   ← on view in a gallery no room lists (should be empty)\n/wonderway rag/_library/\n  romanesque-art/ gothic-art/ … christian-iconography/books/TheGoldenLegendV1…7/\n\nTo go live: rename _met-cloisters → met-cloisters and publish the libraries.",
   "decisions": [
     {
       "date": "2026-12-07",
@@ -712,12 +704,18 @@
       "date": "2026-12-08",
       "topic": "place_id",
       "decision": "met-cloisters, after the folder you created."
+    },
+    {
+      "date": "2026-12-14",
+      "topic": "Met Bulletin",
+      "decision": "Removed from staging: the two issues' OCR mixes columns into unreadable text."
     }
   ],
   "open_questions": [
     "Gallery names are inferred from the objects (no Met floor plan read): check especially galleries 13, 16, 20 and 21.",
     "Garden plants: add a Wikipedia article per plant in the Bonnefont garden? Needs a plant list (the Met's garden blog is outreach).",
     "A public-domain herbal (Gerard 1597) exists, but its 16th-century type OCRs badly. Skip for now?",
-    "Room prompts and cards (strapi-copy.json) not drafted yet."
-  ]
+    "Room and place drafts are in strapi-copy.json: check the context sentences, especially the Trie garden (plants from the Unicorn Tapestries) and room greetings (off, as for the Frick)."
+  ],
+  "staged": "2026-12-09"
 }

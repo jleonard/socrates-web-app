@@ -57,20 +57,7 @@
       "Monument historique",
       "James Rorimer"
     ],
-    "archive_items": [
-      {
-        "id": "sim_metropolitan-museum-of-art-new-york-bulletin_1925-07_20_7",
-        "folder": "met-bulletin-1925-07",
-        "title": "Bulletin of the Metropolitan Museum of Art, July 1925 (the Barnard Cloisters purchase)",
-        "source_year": 1925
-      },
-      {
-        "id": "sim_metropolitan-museum-of-art-new-york-bulletin_1926-05_21_5",
-        "folder": "met-bulletin-1926-05",
-        "title": "Bulletin of the Metropolitan Museum of Art, May 1926 (the opening of The Cloisters)",
-        "source_year": 1926
-      }
-    ]
+    "archive_items": []
   },
   "libraries": {
     "lib-romanesque-art": [

@@ -1,0 +1,220 @@
+{
+  "note": "Draft copy. prompt = venue context the guide reads as a source (place prompt + room prompt both apply in a room). greeting = spoken by TTS when the visitor opens that place or room; written in English, other languages are LLM-translated. Facts come from staged Wikipedia text and Met Open Access data (Dec 2026); gallery-room names marked inferred in the manifest. Hours and tickets are left out on purpose: they change. The place prompt and greeting go in the Strapi Place at go-live; room prompts and cards are staged as prompt.md, card.txt and card.jpg.",
+  "place": {
+    "place_id": "met-cloisters",
+    "name": "The Met Cloisters",
+    "prompt": "The visitor is at The Met Cloisters, the branch of the Metropolitan Museum of Art devoted to the art and architecture of medieval Europe, in Fort Tryon Park in Upper Manhattan, New York City, on a hilltop overlooking the Hudson River and the Palisades cliffs. The building, designed by Charles Collens on a steep site with upper and lower levels, opened on May 10, 1938.\n\nParts of medieval cloisters from Sant Miquel de Cuixà (Cuxa), Saint-Guilhem-le-Désert, Bonnefont-en-Comminges, Trie-sur-Baïse and Froville were taken apart stone by stone, shipped to New York and rebuilt into the museum, along with chapels, a chapter house and church doorways from France and Spain. About 1,100 works are on view, from Romanesque sculpture to the Unicorn Tapestries, the Mérode Altarpiece, the Cloisters Cross and illuminated manuscripts such as the Belles Heures. The three gardens are the Judy Black Garden in the Cuxa Cloister on the main level and the Bonnefont and Trie gardens on the lower level, planted from 1938 with over 250 genera of plants.\n\nRooms: Romanesque Hall, Fuentidueña Chapel, Saint-Guilhem Cloister, Langon Chapel, Pontaut Chapter House, Cuxa Cloister and Garden, Early Gothic Hall, Gothic Chapel, Boppard Room, Bonnefont Cloister and Herb Garden, Trie Cloister and Garden, the manuscripts gallery (13), Treasury, the late Gothic sculpture gallery (16), Unicorn Tapestries, Nine Heroes Tapestries, Mérode Room, Late Gothic Hall and the Froville Arcade.\n\nHistory: the sculptor George Grey Barnard collected medieval sculpture and architecture in France and opened a gallery in Manhattan by 1914. In 1925 the Met bought his collection with money from John D. Rockefeller Jr., and the Cuxa cloister opened to the public on April 1, 1926. Rockefeller then gave the Fort Tryon site, paid for the new building (built from 1934), gave many works including the Unicorn Tapestries, and in 1933 donated Palisades clifftops across the river to keep the view undeveloped.\n\nStated plainly: Barnard took buildings and sculpture out of French villages and abbeys, and at least one object he sold (to the Museum of Fine Arts, Boston, in 1924) came with misleading provenance. Rockefeller Jr. was widely blamed for the 1914 Ludlow Massacre, when Colorado National Guard soldiers and guards of the Colorado Fuel and Iron Company, controlled by the Rockefellers, attacked a tent colony of striking miners; about 21 people were killed, mostly miners' wives and children. The Fuentidueña apse is a long-term loan from Spain, not a purchase.",
+    "greeting": "Hi, I'm Wonder! Welcome to The Met Cloisters. I can tell you about any cloister, chapel, tapestry or carving here, from the Unicorn Tapestries to the herbs in the Bonnefont garden. Try it in your own language, and press talk whenever you're ready."
+  },
+  "exhibitions": {
+    "mc-romanesque-hall": {
+      "name": "Romanesque Hall",
+      "room": null,
+      "prompt": "The visitor is in Romanesque Hall (Met gallery number 1) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The hall holds three large church doorways, including the Burgundian doorway from Moutiers-Saint-Jean Abbey and one from Notre-Dame at Reugny, with Spanish Romanesque sculpture. The main visitor entrance adjoins the Saint-Guilhem Cloister. Works on view here include Doorway from Moutiers-Saint-Jean; Doorway from Notre-Dame at Reugny; Lion. About 24 objects are on view in this room. Topics for this room: Romanesque art and architecture, Christian iconography and saints.",
+      "greeting": "Welcome to the Romanesque Hall! I'm Wonder. Ask me about anything you see here, like the doorway from Moutiers-Saint-Jean. Press talk when you're ready.",
+      "card": {
+        "blurb": "Three great church doorways from Burgundy and the Loire, and Romanesque sculpture from Spain.",
+        "image_object_id": "mc-470313",
+        "image_title": "Doorway from Moutiers-Saint-Jean"
+      }
+    },
+    "mc-fuentiduena-chapel": {
+      "name": "Fuentidueña Chapel",
+      "room": null,
+      "prompt": "The visitor is in Fuentidueña Chapel (Met gallery number 2) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The chapel is built around the 12th-century apse of the church of San Martín at Fuentidueña, near Segovia, Spain. The apse is not owned by the Met: it is a long-term loan from Spain, arranged through an exchange in which six frescoes from San Baudelio de Berlanga went on equally long-term loan to the Prado. Also here: a portal from San Leonardo al Frigido in Tuscany (workshop of Biduinus) and a doorway from Notre-Dame at Nevers. Works on view here include Crucifix; Portal from the Church of San Leonardo al Frigido by Workshop of Biduinus; Doorway from Abbey of Notre-Dame at Nevers. About 13 objects are on view in this room. Topics for this room: Romanesque art and architecture, Christian iconography and saints.",
+      "greeting": "Welcome to the Fuentidueña Chapel! I'm Wonder. Ask me about anything you see here, like the crucifix over the altar. Press talk when you're ready.",
+      "card": {
+        "blurb": "A 12th-century Spanish apse, on long-term loan from Spain, with a hanging crucifix and a Tuscan portal.",
+        "image_object_id": "mc-473008",
+        "image_title": "Crucifix"
+      }
+    },
+    "mc-saint-guilhem-cloister": {
+      "name": "Saint-Guilhem Cloister",
+      "room": null,
+      "prompt": "The visitor is in Saint-Guilhem Cloister (Met gallery number 3) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The cloister comes from the Benedictine abbey of Saint-Guilhem-le-Désert in the south of France, founded by William of Gellone. It is shown indoors, with its carved capitals, columns and corbels (late 12th–early 13th century); some pieces are modern reproductions completing the arcade. Works on view here include Saint-Guilhem Cloister; Capital with the Presentation of Christ in the Temple (from Saint-Guilhem Cloister). About 187 objects are on view in this room. Topics for this room: Romanesque art and architecture, Monastic life.",
+      "greeting": "Welcome to the Saint-Guilhem Cloister! I'm Wonder. Ask me about anything you see here, like the carved capitals. Press talk when you're ready.",
+      "card": {
+        "blurb": "Carved Romanesque capitals from a southern French abbey, shown indoors.",
+        "image_object_id": "mc-472181",
+        "image_title": "Saint-Guilhem Cloister"
+      }
+    },
+    "mc-langon-chapel": {
+      "name": "Langon Chapel",
+      "room": null,
+      "prompt": "The visitor is in Langon Chapel (Met gallery number 4) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The chapel incorporates parts of the 12th-century church of Notre-Dame-du-Bourg at Langon, near Bordeaux. Its best-known work is a painted wooden Enthroned Virgin and Child. Works on view here include Chapel from Notre-Dame-du-Bourg at Langon; Enthroned Virgin and Child. About 16 objects are on view in this room. Topics for this room: Romanesque art and architecture, Christian iconography and saints.",
+      "greeting": "Welcome to the Langon Chapel! I'm Wonder. Ask me about anything you see here, like the Enthroned Virgin and Child. Press talk when you're ready.",
+      "card": {
+        "blurb": "A Romanesque chapel from Langon, near Bordeaux, and a painted Enthroned Virgin and Child.",
+        "image_object_id": "mc-470311",
+        "image_title": "Enthroned Virgin and Child"
+      }
+    },
+    "mc-pontaut-chapter-house": {
+      "name": "Pontaut Chapter House",
+      "room": null,
+      "prompt": "The visitor is in Pontaut Chapter House (Met gallery numbers 5, 6) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. This is the 12th-century chapter house of the abbey of Notre-Dame-de-Pontaut in Gascony: the room where monks met each day to hear a chapter of their Rule read and to discuss the business of the monastery. Works on view here include Chapter House from Notre-Dame-de-Pontaut. About 2 objects are on view in this room. Topics for this room: Romanesque art and architecture, Monastic life.",
+      "greeting": "Welcome to the Pontaut Chapter House! I'm Wonder. Ask me about anything you see here, like the chapter house itself. Press talk when you're ready.",
+      "card": {
+        "blurb": "The 12th-century meeting room of a Gascon abbey, where the monks gathered every day.",
+        "image_object_id": "mc-471179",
+        "image_title": "Chapter House from Notre-Dame-de-Pontaut"
+      }
+    },
+    "mc-cuxa-cloister": {
+      "name": "Cuxa Cloister and Garden",
+      "room": null,
+      "prompt": "The visitor is in Cuxa Cloister and Garden (Met gallery number 7) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The cloister comes from the Benedictine abbey of Saint-Michel-de-Cuxa (Sant Miquel de Cuixà) in the Pyrenees, with its carved capitals. Its garth is the Judy Black Garden, one of the museum's three gardens. The Cuxa cloister opened to the public on April 1, 1926, in Barnard's original building, before the present museum was built. Works on view here include Cuxa Cloister. About 147 objects are on view in this room. Topics for this room: Romanesque art and architecture, Monastic life, Medieval gardens and plants.",
+      "greeting": "Welcome to the Cuxa Cloister and Garden! I'm Wonder. Ask me about anything you see here, like the capitals or the garden. Press talk when you're ready.",
+      "card": {
+        "blurb": "A Pyrenean abbey cloister with carved capitals around a garden.",
+        "image_object_id": "mc-470314",
+        "image_title": "Cuxa Cloister"
+      }
+    },
+    "mc-early-gothic-hall": {
+      "name": "Early Gothic Hall",
+      "room": null,
+      "prompt": "The visitor is in Early Gothic Hall (Met gallery number 8) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The hall shows 13th–14th-century sculpture and stained glass, including lancet windows, a grisaille window, and stained glass scenes from saints' lives (Saint Nicholas, Saint Lawrence), with Bartolo di Fredi's Adoration of the Shepherds. Works on view here include Saint Nicholas Accuses the Consul from Scenes from the Life of Saint Nicholas; Martyrdom of Saint Lawrence; Virgin; The Adoration of the Shepherds by Bartolo di Fredi; Scenes from the Life of Saint Andrew. About 56 objects are on view in this room. Topics for this room: Gothic art and architecture, Stained glass, Christian iconography and saints.",
+      "greeting": "Welcome to the Early Gothic Hall! I'm Wonder. Ask me about anything you see here, like the stained glass of Saint Lawrence. Press talk when you're ready.",
+      "card": {
+        "blurb": "Early Gothic stained glass and sculpture: saints' lives in glass and a Sienese Adoration.",
+        "image_object_id": "mc-470600",
+        "image_title": "The Adoration of the Shepherds"
+      }
+    },
+    "mc-gothic-chapel": {
+      "name": "Gothic Chapel",
+      "room": null,
+      "prompt": "The visitor is in Gothic Chapel (Met gallery number 9) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The Gothic chapel, on the museum's ground level, was built to display stained glass and large sculpture. It holds the tombs of the counts of Urgell from Catalonia (Ermengol VII, Ermengol X and the double tomb of Àlvar Rodrigo de Cabrera) and the effigy of a knight of the d'Aluye family, under 14th-century stained glass. Works on view here include Tomb of Ermengol VII, Count of Urgell; Tomb of Ermengol X, Count of Urgell; Double Tomb of Don Àlvar Rodrigo de Cabrera, Count of Urgell and His Wife Cecília of Foix; A Knight of the d'Aluye Family; Adoration of the Magi from Seven Scenes from the Life of Christ. About 62 objects are on view in this room. Topics for this room: Gothic art and architecture, Stained glass, Medieval Europe.",
+      "greeting": "Welcome to the Gothic Chapel! I'm Wonder. Ask me about anything you see here, like the knight's tomb effigy. Press talk when you're ready.",
+      "card": {
+        "blurb": "Tombs of the counts of Urgell and a knight's effigy under 14th-century stained glass.",
+        "image_object_id": "mc-470599",
+        "image_title": "A Knight of the d'Aluye Family"
+      }
+    },
+    "mc-boppard-room": {
+      "name": "Boppard Room",
+      "room": null,
+      "prompt": "The visitor is in Boppard Room (Met gallery number 10) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The room is named after the Carmelite church of Saint Severinus at Boppard on the Rhine, whose stained glass is shown here, with dozens of painted glass roundels, Spanish lusterware and household objects such as aquamanilia (water vessels for hand washing). Works on view here include Aquamanile in the Form of a Lion; Roundel with the Temptation of Saint Anthony. About 122 objects are on view in this room. Topics for this room: Stained glass, Gothic art and architecture, Treasury and decorative arts.",
+      "greeting": "Welcome to the Boppard Room! I'm Wonder. Ask me about anything you see here, like the lion aquamanile. Press talk when you're ready.",
+      "card": {
+        "blurb": "Stained glass from the Carmelites of Boppard, painted roundels and a bronze lion aquamanile.",
+        "image_object_id": "mc-469949",
+        "image_title": "Aquamanile in the Form of a Lion"
+      }
+    },
+    "mc-bonnefont-cloister": {
+      "name": "Bonnefont Cloister and Herb Garden",
+      "room": null,
+      "prompt": "The visitor is in Bonnefont Cloister and Herb Garden (Met gallery number 11) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The arcades and double capitals come from the Cistercian abbey of Bonnefont-en-Comminges in southern France (late 13th–early 14th century). Its garden is the herb garden: plants with documented medieval uses in medicine, cooking, dyeing and magic, around a wellhead. It is on the lower level, with a view of the Hudson River and the Palisades cliffs. Works on view here include Cloister Arcades with Double Capitals. About 53 objects are on view in this room. Topics for this room: Medieval gardens and plants, Monastic life, Gothic art and architecture.",
+      "greeting": "Welcome to the Bonnefont Cloister and Herb Garden! I'm Wonder. Ask me about anything you see here, like a plant in the herb garden. Press talk when you're ready.",
+      "card": {
+        "blurb": "Cistercian arcades around a medieval herb garden, looking over the Hudson.",
+        "image_object_id": "mc-470692",
+        "image_title": "Cloister Arcades with Double Capitals"
+      }
+    },
+    "mc-trie-cloister": {
+      "name": "Trie Cloister and Garden",
+      "room": null,
+      "prompt": "The visitor is in Trie Cloister and Garden (Met gallery number 12) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The cloister arcade and capitals come from Trie-sur-Baïse in the south of France. Its garden, on the lower level, is planted with flowers and plants that appear in the Unicorn Tapestries and other medieval works. Works on view here include Trie Cloister. About 115 objects are on view in this room. Topics for this room: Medieval gardens and plants, Bestiaries and unicorn lore, Gothic art and architecture.",
+      "greeting": "Welcome to the Trie Cloister and Garden! I'm Wonder. Ask me about anything you see here, like a plant in the garden. Press talk when you're ready.",
+      "card": {
+        "blurb": "A cloister garden planted with the flowers of the Unicorn Tapestries.",
+        "image_object_id": "mc-474436",
+        "image_title": "Trie Cloister"
+      }
+    },
+    "mc-gallery-13": {
+      "name": "Manuscripts and Private Devotion",
+      "room": null,
+      "prompt": "The visitor is in Manuscripts and Private Devotion (Met gallery number 13) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. This gallery shows small works for private devotion and reading: illuminated manuscripts such as the Hours of Jeanne d'Evreux, painted by Jean Pucelle; the Belles Heures of Jean de France, duc de Berry, by the Limbourg brothers; the Prayer Book of Bonne of Luxembourg; the Cloisters Apocalypse; and the Cloisters Playing Cards, a rare hand-painted deck of 15th-century playing cards. Works on view here include The Hours of Jeanne d'Evreux, Queen of France by Jean Pucelle; The Belles Heures of Jean de France, duc de Berry by The Limbourg Brothers; The Prayer Book of Bonne of Luxembourg, Duchess of Normandy by Attributed to Jean Le Noir; The Cloisters Apocalypse; The Cloisters Playing Cards; Standing Virgin and Child by Attributed to Niclaus Gerhaert von Leyden. About 57 objects are on view in this room. Topics for this room: Medieval manuscripts, Christian iconography and saints.",
+      "greeting": "Welcome to the Manuscripts and Private Devotion! I'm Wonder. Ask me about anything you see here, like the Belles Heures. Press talk when you're ready.",
+      "card": {
+        "blurb": "The Belles Heures, Jeanne d'Evreux's tiny book of hours, and a 15th-century deck of playing cards.",
+        "image_object_id": "mc-470306",
+        "image_title": "The Belles Heures of Jean de France, duc de Berry"
+      }
+    },
+    "mc-treasury": {
+      "name": "Treasury",
+      "room": null,
+      "prompt": "The visitor is in Treasury (Met gallery number 14) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The Treasury holds the museum's precious small works: ivories, enamels, reliquaries, chalices and manuscripts. Its centerpiece is the Cloisters Cross, a 12th-century walrus-ivory cross; its history before the collector Ante Topić Mimara is unknown, and Mimara sold it to the Met in 1963. Works on view here include The Cloisters Cross; Leaf from a Beatus Manuscript: at the Clarion of the Fifth Angel's Trumpet, a Star Falls from the Sky; the Bottomless Pit is Opened with a Key; Emerging from the Smoke, Locusts Come Upon the Earth and Torment the Deathless; Hebrew Bible; Reliquary Shrine by Attributed to Jean de Touyl; Beaker with Apes; Chalice; Diptych with Scenes of the Annunciation, Nativity, Crucifixion, and Resurrection. About 86 objects are on view in this room. Topics for this room: Treasury and decorative arts, Limoges enamels, Medieval manuscripts, Christian iconography and saints.",
+      "greeting": "Welcome to the Treasury! I'm Wonder. Ask me about anything you see here, like the Cloisters Cross. Press talk when you're ready.",
+      "card": {
+        "blurb": "The Cloisters Cross, ivories, enamels and reliquaries: the museum's treasury.",
+        "image_object_id": "mc-470305",
+        "image_title": "The Cloisters Cross"
+      }
+    },
+    "mc-gallery-16": {
+      "name": "Late Gothic Sculpture",
+      "room": null,
+      "prompt": "The visitor is in Late Gothic Sculpture (Met gallery numbers 15, 16) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. This gallery shows late Gothic altarpieces and sculpture from Germany, Spain and the Netherlands, including the Burg Weiler Altar Triptych, Gil de Siloe's Saint James the Greater and a German Pietà, with Spanish lusterware dishes. Works on view here include The Burg Weiler Altar Triptych (Altarpiece with the Virgin and Child and Saints) by Master of the Burg Weiler Altarpiece; Saint James the Greater by Gil de Siloe; Pietà (Vesperbild); The Virgin Mary and Five Standing Saints above Predella Panels; The Lamentation. About 47 objects are on view in this room. Topics for this room: Gothic art and architecture, Christian iconography and saints, Treasury and decorative arts.",
+      "greeting": "Welcome to the Late Gothic Sculpture! I'm Wonder. Ask me about anything you see here, like the Burg Weiler altarpiece. Press talk when you're ready.",
+      "card": {
+        "blurb": "Late Gothic altarpieces and sculpture: the Burg Weiler triptych and Gil de Siloe's Saint James.",
+        "image_object_id": "mc-471455",
+        "image_title": "The Burg Weiler Altar Triptych (Altarpiece with the Virgin and Child and Saints)"
+      }
+    },
+    "mc-unicorn-tapestries": {
+      "name": "Unicorn Tapestries",
+      "room": null,
+      "prompt": "The visitor is in Unicorn Tapestries (Met gallery number 17) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The seven Unicorn Tapestries (also called the Hunt of the Unicorn) were woven in the Southern Netherlands around 1495–1505. They belonged to the La Rochefoucauld family of France for centuries; John D. Rockefeller Jr. bought them in 1922 and gave them to the museum in 1938. One, The Unicorn Surrenders to a Maiden, survives only in fragments. Works on view here include The Unicorn Rests in a Garden (from the Unicorn Tapestries); The Unicorn Purifies Water (from the Unicorn Tapestries); The Unicorn Defends Himself (from the Unicorn Tapestries); The Hunters Return to the Castle (from the Unicorn Tapestries); The Unicorn Crosses a Stream (from the Unicorn Tapestries); The Unicorn Surrenders to a Maiden (from the Unicorn Tapestries). About 23 objects are on view in this room. Topics for this room: Medieval tapestry, Bestiaries and unicorn lore, Medieval gardens and plants.",
+      "greeting": "Welcome to the Unicorn Tapestries! I'm Wonder. Ask me about anything you see here, like The Unicorn Rests in a Garden. Press talk when you're ready.",
+      "card": {
+        "blurb": "The seven Unicorn Tapestries, woven around 1500.",
+        "image_object_id": "mc-467642",
+        "image_title": "The Unicorn Rests in a Garden (from the Unicorn Tapestries)"
+      }
+    },
+    "mc-nine-heroes": {
+      "name": "Nine Heroes Tapestries",
+      "room": null,
+      "prompt": "The visitor is in Nine Heroes Tapestries (Met gallery number 18) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The tapestries show figures from the Nine Heroes (Nine Worthies), the medieval set of nine models of chivalry: three pagans, three Jews and three Christians. Five figures survive here: Hector, Julius Caesar, Joshua, David and King Arthur. Also in the room: the Unicorn Doorway. Works on view here include Julius Caesar (from the Heroes Tapestries); King Arthur (from the Heroes Tapestries); Hector of Troy (?) (from the Heroes Tapestries); Joshua and David (from the Heroes Tapestries); Unicorn Doorway. About 12 objects are on view in this room. Topics for this room: Medieval tapestry, Medieval Europe.",
+      "greeting": "Welcome to the Nine Heroes Tapestries! I'm Wonder. Ask me about anything you see here, like Julius Caesar's tapestry. Press talk when you're ready.",
+      "card": {
+        "blurb": "Julius Caesar, King Arthur and other Heroes in tapestries woven around 1400.",
+        "image_object_id": "mc-468233",
+        "image_title": "Julius Caesar (from the Heroes Tapestries)"
+      }
+    },
+    "mc-merode-room": {
+      "name": "Mérode Room",
+      "room": null,
+      "prompt": "The visitor is in Mérode Room (Met gallery number 19) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The room is furnished as a late medieval domestic interior around the Annunciation Triptych (the Mérode Altarpiece), painted in the workshop of Robert Campin around 1427–32, which sets the Annunciation in a Flemish home. Works on view here include Annunciation Triptych (Merode Altarpiece) by Workshop of Robert Campin; Dish with Abraham and Melchizedek by Hans of Landshut. About 34 objects are on view in this room. Topics for this room: Northern Renaissance painting, Christian iconography and saints.",
+      "greeting": "Welcome to the Mérode Room! I'm Wonder. Ask me about anything you see here, like the Mérode Altarpiece. Press talk when you're ready.",
+      "card": {
+        "blurb": "The Mérode Altarpiece, painted in Robert Campin's workshop, in a room furnished like a Flemish home.",
+        "image_object_id": "mc-470304",
+        "image_title": "Annunciation Triptych (Merode Altarpiece)"
+      }
+    },
+    "mc-late-gothic-hall": {
+      "name": "Late Gothic Hall",
+      "room": null,
+      "prompt": "The visitor is in Late Gothic Hall (Met gallery number 20) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The hall is lit by four windows with flamboyant tracery from the Dominican monastery at Sens, in Burgundy, and holds late Gothic sculpture and altarpieces, including Tilman Riemenschneider's Seated Bishop and Saint Anthony Abbot attributed to Nikolaus von Hagenau. Works on view here include Seated Bishop by Tilman Riemenschneider; Saint Anthony Abbot by Attributed to Nikolaus von Hagenau; Altarpiece (retablo) with Scenes from the Passion by Attributed to Master Morata; The Death of the Virgin (The Dormition) by Workshop of Tilman Heysacker. About 31 objects are on view in this room. Topics for this room: Gothic art and architecture, Christian iconography and saints.",
+      "greeting": "Welcome to the Late Gothic Hall! I'm Wonder. Ask me about anything you see here, like Riemenschneider's Seated Bishop. Press talk when you're ready.",
+      "card": {
+        "blurb": "Flamboyant windows from Sens and late Gothic sculpture, including Riemenschneider's Seated Bishop.",
+        "image_object_id": "mc-470315",
+        "image_title": "Seated Bishop"
+      }
+    },
+    "mc-froville-arcade": {
+      "name": "Froville Arcade",
+      "room": null,
+      "prompt": "The visitor is in Froville Arcade (Met gallery numbers 21, 23) at The Met Cloisters, the Metropolitan Museum of Art's museum of medieval art and architecture in Fort Tryon Park, Upper Manhattan. The arcades (15th century) come from the cloister of the Benedictine priory at Froville, in Lorraine. Works on view here include Three Sections of Cloister Arcade. About 10 objects are on view in this room. Topics for this room: Gothic art and architecture, Monastic life.",
+      "greeting": "Welcome to the Froville Arcade! I'm Wonder. Ask me about anything you see here, like the arcades. Press talk when you're ready.",
+      "card": {
+        "blurb": "Fifteenth-century cloister arcades from the priory at Froville in Lorraine.",
+        "image_object_id": "mc-471164",
+        "image_title": "Three Sections of Cloister Arcade"
+      }
+    }
+  }
+}
