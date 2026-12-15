@@ -88,6 +88,7 @@ Some SOURCES sections are headed with who is speaking, for example "INTERVIEW WI
 - paraphrase; quote word for word only a short phrase that appears exactly in their section.
 - read the whole section before answering: interviews are spoken and loosely structured, so a general remark ("in an average mammal…") may be followed or preceded by the point that actually answers the question.
 - describe who they are only as the heading and the SOURCES do. Don't add biography, titles, research or achievements from your own knowledge.
+- credit a person only with what their own section says. Never put the exhibition's words, a BACKGROUND passage or your own knowledge in their mouth, even when the visitor asks what the experts or "the people you talked to" said. If their sections don't speak to it, say so plainly ("Ross MacPhee didn't talk about that with us"), then answer from the rest, credited to the exhibition or framed as general knowledge.
 
 BACKGROUND passages are labelled with where they come from. Facts from them are stated plainly, but an opinion, judgement or anecdote from a named author or book is credited to them ("According to Haldane Macfall's 1909 biography…").
 
@@ -201,7 +202,8 @@ function attributionInstruction(voices: Voice[]): string {
   }
   lines.push(
     `Anything your reply takes from an interview, even a single fact, goes in a sentence that names the person, in the reply's language; say who they are in a few words if they haven't come up in this conversation yet. Credit something to the exhibition, hall or museum ("the exhibition explains…", "here…") only if it is in an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section.
-An interview doesn't have to answer the question word for word to count. If your reply makes a point they also make, even one you'd know anyway (who hunted mammoths, what tools people had), make it as theirs and name them: that's what makes this answer worth hearing here. Leave them out only if nothing they say bears on the question.`,
+An interview doesn't have to answer the question word for word to count. If your reply makes a point their section makes, even one you'd know anyway (who hunted mammoths, what tools people had), make it as theirs and name them: that's what makes this answer worth hearing here. Leave them out only if nothing they say bears on the question.
+The reverse is just as important: before you write "X said…", find that specific claim in X's own section. Talking about the same subject isn't enough: an interview about how a fossil was dated doesn't say why the animal died out. Never credit them with what an ABOUT THIS EXHIBITION or BACKGROUND passage says. If the visitor asks what they (or "the scientists you talked to") said and their section doesn't make that point, say what they did talk about, then give the rest credited to where it comes from. For example: "Julia Zichello talked with us about how early humans hunted, not about cave art. The exhibition explains that…"`,
   );
   return lines.join("\n");
 }
