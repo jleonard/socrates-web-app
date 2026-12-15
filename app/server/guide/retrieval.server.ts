@@ -17,7 +17,8 @@ import type { LocationContext } from "./location.server";
 //               - elsewhere: other exhibitions at the same place
 //               - library:   shared topic libraries this location uses
 //   2. RERANK:  every candidate scored against the search query together
-//   3. GATE:    keep chunks that clear RERANK_MIN; up to FINAL_N from
+//   3. GATE:    keep chunks that clear RERANK_MIN (Wonderway interviews:
+//               INTERVIEW_MIN, INTERVIEW_N extra slots); up to FINAL_N from
 //               "here", ELSEWHERE_N from "elsewhere" and LIBRARY_N from
 //               "library", each pool with its own slots so one can't crowd
 //               out another
@@ -59,8 +60,12 @@ export type RetrievedChunk = {
   dense: number;
   /** null when the reranker failed. */
   rerank: number | null;
-  /** Selection pass that picked this chunk (see selectChunks); null if not selected. */
-  pass: 1 | 2 | null;
+  /**
+   * Selection pass that picked this chunk (see selectChunks): 1 or 2, or
+   * "interview" for a Wonderway interview chunk let in below RERANK_MIN
+   * (INTERVIEW_MIN); null if not selected.
+   */
+  pass: 1 | 2 | "interview" | null;
   /** Brought over from the reply that made a follow-up offer (offer.sources.server.ts). */
   carried?: boolean;
   metadata: RecordMetadata;
@@ -141,6 +146,24 @@ const CLIP_TOP_K = 3;
  * the CLIP_MIN env var.
  */
 export const CLIP_MIN = Number(process.env.CLIP_MIN ?? RERANK_MIN);
+
+/**
+ * Lower rerank gate for our own expert interviews (`interviewed_by:
+ * "wonderway"`, the guide's most important content). Their chunks are long,
+ * conversational Q&A, and the reranker scores them far below a panel that
+ * states the same thing in one line: in the Dec 14 2026 AMNH QA the
+ * MacPhee "two leading explanations: climate change and people" chunk scored
+ * 0.08 for "did mammoths die because of climate change?", and Zichello on
+ * spears 0.14 for "what weapons were found…", so neither reached the model
+ * and no reply credited an interview. Clean no-answer interview chunks sat
+ * at 0.01 to 0.04. The prompt only credits a speaker with a claim their own
+ * section makes, so an on-topic but unused chunk costs tokens, not a false
+ * credit. Override with the INTERVIEW_MIN env var.
+ */
+export const INTERVIEW_MIN = Number(process.env.INTERVIEW_MIN ?? 0.08);
+
+/** Max interview chunks let in by INTERVIEW_MIN, on top of FINAL_N. */
+const INTERVIEW_N = 2;
 
 /** Max "here" chunks passed to the answering model. */
 const FINAL_N = 5;
@@ -417,8 +440,12 @@ export async function retrieveChunks(opts: {
     candidates.sort((a, b) => (b.rerank ?? 0) - (a.rerank ?? 0));
 
     // 4. gate, then pick with one-per-object first, each pool separately
-    const chunks = selectPools(
+    const gated = selectPools(
       candidates.filter((c) => (c.rerank ?? 0) >= RERANK_MIN),
+    );
+    const interviews = selectInterviews(candidates, gated);
+    const chunks = candidates.filter(
+      (c) => gated.includes(c) || interviews.includes(c),
     );
     const clips = candidates.filter(
       (c) => c.pool === "clip" && (c.rerank ?? 0) >= CLIP_MIN,
@@ -479,6 +506,36 @@ function selectPools(sorted: RetrievedChunk[]): RetrievedChunk[] {
     ),
   ]);
   return sorted.filter((c) => picked.has(c));
+}
+
+/**
+ * Wonderway interview chunks from the "here" pool that missed RERANK_MIN
+ * but clear INTERVIEW_MIN, up to INTERVIEW_N, from interviews not already
+ * selected first. `sorted` is best first.
+ */
+function selectInterviews(
+  sorted: RetrievedChunk[],
+  selected: RetrievedChunk[],
+): RetrievedChunk[] {
+  const eligible = sorted.filter(
+    (c) =>
+      c.pool === "here" &&
+      c.metadata.interviewed_by === "wonderway" &&
+      !selected.includes(c) &&
+      (c.rerank ?? 0) >= INTERVIEW_MIN,
+  );
+  const seen = new Set(
+    selected.map((c) => String(c.metadata.object_id ?? c.id)),
+  );
+  const fresh = eligible.filter(
+    (c) => !seen.has(String(c.metadata.object_id ?? c.id)),
+  );
+  const picked = [
+    ...fresh,
+    ...eligible.filter((c) => !fresh.includes(c)),
+  ].slice(0, INTERVIEW_N);
+  for (const c of picked) c.pass = "interview";
+  return picked;
 }
 
 /**

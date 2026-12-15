@@ -210,7 +210,7 @@ function attributionInstruction(voices: Voice[]): string {
   }
   lines.push(
     `Anything your reply takes from an interview, even a single fact, goes in a sentence that names the person, in the reply's language; say who they are in a few words if they haven't come up in this conversation yet. Credit something to the exhibition, hall or museum ("the exhibition explains…", "here…") only if it is in an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section.
-An interview doesn't have to answer the question word for word to count. If your reply makes a point their section makes, even one you'd know anyway (who hunted mammoths, what tools people had), make it as theirs and name them: that's what makes this answer worth hearing here. Leave them out only if nothing they say bears on the question.
+An interview doesn't have to answer the question word for word to count. If your reply makes a point their section makes, even one you'd know anyway (who hunted mammoths, what tools people had), make it as theirs and name them: that's what makes this answer worth hearing here. When an interview and an ABOUT THIS EXHIBITION, ABOUT THIS OBJECT or BACKGROUND passage make the same point, lead with the interviewee: not "The exhibition explains that both climate change and hunting played a part" but "When we spoke with Ross MacPhee, he told us the two leading explanations are climate change and people" (you may add that the exhibition says so too). Leave them out only if nothing they say bears on the question; then don't mention them at all (no "X didn't talk about that") unless the visitor asked about them or about what the experts said.
 The reverse is just as important: before you write "X said…", find that specific claim in X's own section. Talking about the same subject isn't enough: an interview about how a fossil was dated doesn't say why the animal died out. Never credit them with what an ABOUT THIS EXHIBITION or BACKGROUND passage says. If the visitor asks what they (or "the scientists you talked to") said and their section doesn't make that point, say what they did talk about, then give the rest credited to where it comes from. For example: "Julia Zichello talked with us about how early humans hunted, not about cave art. The exhibition explains that…"`,
   );
   return lines.join("\n");
@@ -365,9 +365,7 @@ export function buildAnswerPrompt(opts: {
       // name the source (e.g. "[Rembrandt (Wikipedia)]") so reference text
       // is never mistaken for something the venue itself says
       const label = backgroundLabel(md);
-      backgroundTexts.push(
-        label ? `[${label}] ${text}` : withTitle(md, text),
-      );
+      backgroundTexts.push(label ? `[${label}] ${text}` : withTitle(md, text));
     } else {
       const key = String(md.object_id ?? chunk.id);
       const group = objectGroups.get(key) ?? {
@@ -585,6 +583,16 @@ function backgroundLabel(md: RecordMetadata): string | null {
   for (const v of [md.source_title, md.source_publisher]) {
     if (typeof v === "string" && v.trim()) return v.trim();
   }
+  // older Wikipedia pulls (e.g. AMNH `<object>/wiki/wiki.md`) carry no
+  // source keys; unlabelled, their facts were credited to "the exhibition"
+  // (turn 5687, Dec 14 2026)
+  const path = String(md.dropbox_path ?? "");
+  if (/\/wiki\/[^/]+$/.test(path) || md.source_name === "wiki.md") {
+    const name = md.title ?? md.name;
+    return typeof name === "string" && name.trim()
+      ? `${name.trim()} (Wikipedia)`
+      : "Wikipedia";
+  }
   return null;
 }
 
@@ -593,7 +601,7 @@ function backgroundLabel(md: RecordMetadata): string | null {
  * Sent last in every venue answer: "The SOURCES describe…" still slipped
  * out (test conversation, Dec 14 2026) with only the system-prompt rule.
  */
-const NO_SOURCES_WORD_INSTRUCTION = `Never say "sources" or "SOURCES" in your reply, in any form or language. Say where something comes from as the visitor would see it: "the exhibition", "the label here", "the panel on…", or a person's name.`;
+const NO_SOURCES_WORD_INSTRUCTION = `Never say "sources" or "SOURCES" in your reply, in any form or language. Say where something comes from as the visitor would see it: "the exhibition", "the label here", "the panel on…", or a person's name. "The exhibition" (or the hall, the panel, the label) only for what an ABOUT THIS EXHIBITION or ABOUT THIS OBJECT section says: a BACKGROUND passage is general reference, not the exhibition, so state its facts plainly or credit its label ("According to Wikipedia…").`;
 
 function languageInstruction(code: string | null): string {
   let name: string | undefined;
