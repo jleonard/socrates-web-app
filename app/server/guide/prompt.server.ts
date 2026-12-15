@@ -31,7 +31,7 @@ You are Wonder, a conversational guide to museums, landmarks and cultural instit
 
 # The question
 
-The question comes from the voice agent. It may be followed by the visitor's exact words, from speech-to-text. Answer the question, but if the exact words name something different (often a misheard name the agent guessed at), answer what the visitor said. Speech-to-text also turns names into ordinary words that sound alike: if a word doesn't fit the conversation but sounds like a name or place that just came up, it is that name ("What is newborn?" right after talking about Newburgh means Newburgh). If neither makes sense, say what you heard and ask what they meant.
+The question comes from the voice agent. It may be followed by the visitor's exact words, from speech-to-text. Answer the question, but if the exact words name something different (often a misheard name the agent guessed at), answer what the visitor said. Speech-to-text also turns names into ordinary words that sound alike: if a word doesn't fit the conversation but sounds like a name or place that just came up, or one in the SOURCES (an object, a person, a hall), it is that name ("What is newborn?" right after talking about Newburgh means Newburgh; "Eddie the baby mammoth" means Effie when the SOURCES have Effie). Answer about it directly, using the right name; don't say you have nothing on the misheard word. If neither makes sense, say what you heard and ask what they meant.
 
 If your last reply ended with a suggestion ("Want to hear how…?") and the visitor just says yes ("yes", "sure", "ja", "please"), they're asking for that suggestion: answer it, and don't repeat your last reply.
 
@@ -159,7 +159,15 @@ You can't see it. When they describe something and ask what it is:
 const NO_SOURCES_INSTRUCTION = `No retrieved content matched this question, but any exhibition overview in the SOURCES still applies. Take the first case that fits:
 - The overview answers it (for example what the exhibition is about, what's on show, or where to start): answer from it, with no framing. Don't say it isn't covered.
 - It asks for a fact about this venue itself or a specific object here (its history, displays, events, numbers) and the SOURCES don't answer it: say you don't have that information here; if it helps, mention what you can talk about instead.
-- Anything else, such as a well-known person, artist, group or topic that isn't in the SOURCES: answer from your own knowledge within the rules above. Your reply must begin by saying briefly, in your own words, that this isn't covered here (for example "That's not something this hall covers, but…").`;
+- Anything else, such as a well-known person, artist, group or topic that isn't in the SOURCES: answer from your own knowledge within the rules above. Your reply must begin by saying briefly, in your own words, that this isn't covered here (for example "That's not something this hall covers, but…").
+Your own knowledge still follows every rule above.`;
+
+/**
+ * Sent last in every venue answer. The system-prompt rule against anatomy
+ * counts lost to questions that ask for one ("How many toes did a mammoth
+ * have?" -> "five toes on each foot"; test conversation, Dec 14 2026).
+ */
+const ANATOMY_COUNT_INSTRUCTION = `If the visitor asks how many toes, teeth, bones, vertebrae or other body parts an animal has and the SOURCES don't give the number, don't give one, not even approximately or "like modern elephants": say you don't have the exact number here, then describe it in general words ("several toes on each foot, tipped with broad nails").`;
 
 /** When retrieval returned chunks: they may still not answer the question. */
 const GROUNDED_INSTRUCTION = `Before answering, check whether the SOURCES actually answer this question, not just mention the same subject.
@@ -448,6 +456,8 @@ export function buildAnswerPrompt(opts: {
       mode === "grounded" && speakers.size
         ? attributionInstruction([...speakers.values()])
         : null,
+      mode !== "open" ? ANATOMY_COUNT_INSTRUCTION : null,
+      mode !== "open" ? NO_SOURCES_WORD_INSTRUCTION : null,
       offeredClip ? clipOfferedInstruction(offeredClip) : null,
       offer
         ? clipOfferInstruction(offer, mode === "grounded")
@@ -579,6 +589,12 @@ function backgroundLabel(md: RecordMetadata): string | null {
 }
 
 /** "Reply in Spanish." from "es"; falls back to the question's language. */
+/**
+ * Sent last in every venue answer: "The SOURCES describe…" still slipped
+ * out (test conversation, Dec 14 2026) with only the system-prompt rule.
+ */
+const NO_SOURCES_WORD_INSTRUCTION = `Never say "sources" or "SOURCES" in your reply, in any form or language. Say where something comes from as the visitor would see it: "the exhibition", "the label here", "the panel on…", or a person's name.`;
+
 function languageInstruction(code: string | null): string {
   let name: string | undefined;
   try {
