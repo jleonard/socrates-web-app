@@ -24,6 +24,7 @@ import { clipIdFromPath, clipKind, isClipPath } from "~/utils/ragIngest/clip";
 import { processClip } from "~/utils/ragIngest/clip.server";
 import { describeImage, ocrImage } from "~/utils/ragIngest/vision.server";
 import { isIgnoredPath } from "~/utils/ragIngest/ignored.path";
+import { runLane } from "~/utils/ragIngest/lanes";
 import {
   enforceLibraryRules,
   isLibraryPath,
@@ -77,38 +78,43 @@ export async function action({ request }: ActionFunctionArgs) {
 
   try {
     const { supabase } = getSupabaseServiceRoleClient();
-    const { data: queued, error: fetchError } = await supabase
-      .from("dropbox_assets")
-      .select("*")
-      .eq("status", "process")
-      .neq("name", "metadata.json")
-      .not("dropbox_file_id", "is", null)
-      .not("name", "is", null)
-      .order("id", { ascending: true })
-      .limit(FETCH_LIMIT);
+    // Photos (vision/OCR) and everything else are fetched separately, so a
+    // long photo queue never hides the text behind it.
+    const base = () =>
+      supabase
+        .from("dropbox_assets")
+        .select("*")
+        .eq("status", "process")
+        .neq("name", "metadata.json")
+        .not("dropbox_file_id", "is", null)
+        .not("name", "is", null);
+    const [visual, other] = await Promise.all([
+      base()
+        .or("dropbox_folder.like.*vision*,dropbox_folder.like.*ocr*")
+        .order("id", { ascending: true })
+        .limit(MAX_HEAVY),
+      base()
+        .not("dropbox_folder", "like", "%vision%")
+        .not("dropbox_folder", "like", "%ocr%")
+        .order("id", { ascending: true })
+        .limit(MAX_LIGHT),
+    ]);
+    if (visual.error) throw visual.error;
+    if (other.error) throw other.error;
 
-    if (fetchError) {
-      throw fetchError;
-    }
+    const seen = new Set<number>();
+    const queued = [...(visual.data ?? []), ...(other.data ?? [])].filter(
+      (r) => !seen.has(r.id) && !!seen.add(r.id),
+    );
 
-    if (!queued || queued.length === 0) {
+    if (queued.length === 0) {
       return new Response("No files to process", { status: 200 });
     }
 
-    /*
-     * Clips (TTS) and heavy files (vision/OCR) first so every run makes
-     * progress on them, then light files (text, location) to use the rest
-     * of the time. Each group stays in queue (id) order.
-     */
-    const clips = queued
-      .filter((r) => fileCost(r) === "clip")
-      .slice(0, MAX_CLIPS);
-    const heavy = queued
-      .filter((r) => fileCost(r) === "heavy")
-      .slice(0, MAX_HEAVY);
-    const light = queued
-      .filter((r) => fileCost(r) === "light")
-      .slice(0, MAX_LIGHT);
+    // Each group stays in queue (id) order.
+    const clips = queued.filter((r) => fileCost(r) === "clip").slice(0, MAX_CLIPS);
+    const heavy = queued.filter((r) => fileCost(r) === "heavy");
+    const light = queued.filter((r) => fileCost(r) === "light");
 
     const ctx: ProcessingContext = {
       supabase,
@@ -121,52 +127,44 @@ export async function action({ request }: ActionFunctionArgs) {
       touchedLocations: new Set<string>(),
     };
 
-    const results: { name: string; status: string; ms: number }[] = [];
-    let deferred = 0;
+    const run = async (row: (typeof queued)[number]) => {
+      const fileStart = Date.now();
+      let status: string;
 
-    for (const [rows, worstMs] of [
-      [clips, CLIP_WORST_MS],
-      [heavy, HEAVY_WORST_MS],
-      [light, LIGHT_WORST_MS],
-    ] as const) {
-      for (const row of rows) {
-        // Only start a file if its worst case still fits under the limit.
-        // Vercel kills the function at its max duration, and a killed run
-        // can't record a status, so the file would block the queue.
-        if (Date.now() - runStart + worstMs > SAFE_LIMIT_MS) {
-          deferred++;
-          continue;
-        }
-
-        const fileStart = Date.now();
-        let status: string;
-
-        // One file's failure must not stop the run or stay at the head of
-        // the queue: mark it "error" and move on. It is re-queued when the
-        // file changes in Dropbox, or by resetting its status.
-        try {
-          status = await processFile(row, ctx);
-        } catch (error) {
-          console.error(
-            `[push-changes] failed ${row.dropbox_path}:`,
-            error instanceof Error ? error.message : error,
-          );
-          status = "error";
-        }
-
-        try {
-          await updateProcessingStatus(status, row.dropbox_file_id, supabase);
-        } catch (error) {
-          console.error(`[push-changes] status update failed:`, error);
-        }
-
-        results.push({
-          name: row.name,
-          status,
-          ms: Date.now() - fileStart,
-        });
+      // One file's failure must not stop the run or stay at the head of
+      // the queue: mark it "error" and move on. It is re-queued when the
+      // file changes in Dropbox, or by resetting its status.
+      try {
+        status = await processFile(row, ctx);
+      } catch (error) {
+        console.error(
+          `[push-changes] failed ${row.dropbox_path}:`,
+          error instanceof Error ? error.message : error,
+        );
+        status = "error";
       }
-    }
+
+      try {
+        await updateProcessingStatus(status, row.dropbox_file_id!, supabase);
+      } catch (error) {
+        console.error(`[push-changes] status update failed:`, error);
+      }
+
+      return { name: row.name, status, ms: Date.now() - fileStart };
+    };
+
+    // Lanes run side by side; each only starts a file while its worst case
+    // still fits the budget (Vercel kills the function at its max duration,
+    // and a killed run can't record a status).
+    const lane = (rows: typeof queued, concurrency: number, worstMs: number) =>
+      runLane(rows, { concurrency, worstMs, budgetMs: SAFE_LIMIT_MS, runStart }, run);
+    const lanes = await Promise.all([
+      lane(clips, 1, CLIP_WORST_MS),
+      lane(heavy, HEAVY_CONCURRENCY, HEAVY_WORST_MS),
+      lane(light, LIGHT_CONCURRENCY, LIGHT_WORST_MS),
+    ]);
+    const results = lanes.flatMap((l) => l.done);
+    const deferred = lanes.reduce((n, l) => n + l.deferred, 0);
 
     // Content changed for these locations: retire their cached guide answers.
     await bumpContentVersions([...ctx.touchedLocations]);
@@ -193,23 +191,28 @@ export async function action({ request }: ActionFunctionArgs) {
 
 // ─── batching ────────────────────────────────────────────────────────────────
 
-/** How many queued files to look at per run. */
-const FETCH_LIMIT = 25;
-
 /** Max clip files (translation + TTS per language) per run. */
-const MAX_CLIPS = 1;
+const MAX_CLIPS = 3;
 
-/** Max vision/OCR files per run. */
-const MAX_HEAVY = 2;
+/** Max vision/OCR files fetched per run (the budget usually stops sooner). */
+const MAX_HEAVY = 150;
 
-/** Max text/location files per run. */
-const MAX_LIGHT = 10;
+/** Max text/location/clip files fetched per run. */
+const MAX_LIGHT = 300;
+
+/** Vision/OCR calls in flight at once: the time is spent waiting on OpenAI. */
+const HEAVY_CONCURRENCY = 6;
+
+/** Text files in flight at once (download + embed + Pinecone writes). */
+const LIGHT_CONCURRENCY = 3;
 
 /**
  * Stop starting new files once elapsed + a file's worst case would pass this.
- * Keep it ~10s under the Vercel function max duration (currently 60s).
+ * Keep it ~30s under the Vercel function max duration (300s, set in the
+ * project's Settings → Functions). If that limit is ever lowered, lower this
+ * too with PUSH_CHANGES_SAFE_LIMIT_MS, or runs are killed mid-file.
  */
-const SAFE_LIMIT_MS = Number(process.env.PUSH_CHANGES_SAFE_LIMIT_MS ?? 50_000);
+const SAFE_LIMIT_MS = Number(process.env.PUSH_CHANGES_SAFE_LIMIT_MS ?? 270_000);
 
 /** Vision/OCR worst case: the OpenAI call timeout (vision.server.ts) + embed + writes. */
 const HEAVY_WORST_MS = 30_000;
