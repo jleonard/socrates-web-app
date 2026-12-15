@@ -9,6 +9,9 @@ const HISTORY_MESSAGES = 6;
 /** Guide answers can be long; this is enough to know what was discussed. */
 const HISTORY_MAX_CHARS = 400;
 
+/** Longest closing question kept from a cut message (see clip()). */
+const QUESTION_MAX_CHARS = 250;
+
 /** Voice latency budget for this step. On timeout we search with the raw query. */
 const TIMEOUT_MS = 4000;
 
@@ -88,7 +91,7 @@ export async function buildSearchQuery(
     .slice(-HISTORY_MESSAGES)
     .map(
       (m) =>
-        `${m.role === "user" ? "visitor" : "guide"}: ${String(m.content).slice(0, HISTORY_MAX_CHARS)}`,
+        `${m.role === "user" ? "visitor" : "guide"}: ${clip(String(m.content))}`,
     )
     .join("\n");
 
@@ -131,6 +134,24 @@ export async function buildSearchQuery(
     console.error("[guide] buildSearchQuery failed", err);
     return fallback;
   }
+}
+
+/**
+ * A history message cut to HISTORY_MAX_CHARS, keeping its closing question
+ * when it ends with one. Guide replies put a follow-up suggestion last
+ * ("Want to hear how…?"), and without it a bare "Yes" can't be resolved:
+ * in a live test (Dec 14 2026) "Yes" became a question about ice thickness
+ * instead of the offered topic, so the offer's own chunks were gated out.
+ */
+export function clip(text: string): string {
+  if (text.length <= HISTORY_MAX_CHARS) return text;
+  const head = text.slice(0, HISTORY_MAX_CHARS);
+  const question = text
+    .trim()
+    .match(/(?:^|[.!?。]["'”»)]?\s+)([^.!?。]*[?？؟]["'”»)]?)$/u)?.[1];
+  return question && question.length <= QUESTION_MAX_CHARS
+    ? `${head} … ${question.trim()}`
+    : head;
 }
 
 /**
