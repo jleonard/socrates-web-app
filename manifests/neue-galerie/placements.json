@@ -1,0 +1,123 @@
+{
+ "source": "Adele Bloch-Bauer I has hung on the second floor since July 2006 (Wikipedia, museum pages); the rest of the collection rotates, so it goes to the place level",
+ "checked": "2026-12-16",
+ "note": "exhibition_id \"place\" = the place-level objects/ folder.",
+ "objects": {
+  "ng-Q3476580": {
+   "exhibition_id": "place",
+   "title": "berlin-street-scene-q3476580"
+  },
+  "ng-Q135996213": {
+   "exhibition_id": "place",
+   "title": "black-form-q135996213"
+  },
+  "ng-2000.01.a-b": {
+   "exhibition_id": "place",
+   "title": "emil-lowenbach-2000-01-a-b"
+  },
+  "ng-Q121817342": {
+   "exhibition_id": "place",
+   "title": "forester-s-house-in-weissenbach-ii-garden-q121817342"
+  },
+  "ng-EL.74": {
+   "exhibition_id": "place",
+   "title": "fruit-bowls-el-74"
+  },
+  "ng-EL.28": {
+   "exhibition_id": "place",
+   "title": "gelmeroda-ii-el-28"
+  },
+  "ng-EL.51": {
+   "exhibition_id": "place",
+   "title": "in-the-garden-in-murnau-el-51"
+  },
+  "ng-EL.123": {
+   "exhibition_id": "place",
+   "title": "kandinsky-standing-el-123"
+  },
+  "ng-2016.13": {
+   "exhibition_id": "place",
+   "title": "martha-hirsch-dreaming-woman-2016-13"
+  },
+  "ng-2016.03": {
+   "exhibition_id": "place",
+   "title": "mother-with-child-2016-03"
+  },
+  "ng-2000.27": {
+   "exhibition_id": "place",
+   "title": "mr-spindler-2000-27"
+  },
+  "ng-EL.10": {
+   "exhibition_id": "place",
+   "title": "mystical-ceramic-in-the-manner-of-a-still-life-el-10"
+  },
+  "ng-1999.06.a-.b": {
+   "exhibition_id": "place",
+   "title": "nude-1999-06-a-b"
+  },
+  "ng-EL.41": {
+   "exhibition_id": "place",
+   "title": "pale-face-el-41"
+  },
+  "ng-EL.76": {
+   "exhibition_id": "place",
+   "title": "park-at-kammer-castle-el-76"
+  },
+  "ng-2016.14": {
+   "exhibition_id": "place",
+   "title": "paul-scheerbart-2016-14"
+  },
+  "ng-Q135995629": {
+   "exhibition_id": "place",
+   "title": "peter-altenberg-q135995629"
+  },
+  "ng-Q354396": {
+   "exhibition_id": "neue-galerie-second-floor",
+   "title": "portrait-of-adele-bloch-bauer-i-q354396"
+  },
+  "ng-2000.28": {
+   "exhibition_id": "place",
+   "title": "portrait-of-johann-edwin-wolfensberger-2000-28"
+  },
+  "ng-Q136004453": {
+   "exhibition_id": "place",
+   "title": "priestesses-q136004453"
+  },
+  "ng-2000.25.a-b": {
+   "exhibition_id": "place",
+   "title": "self-portrait-in-the-camp-2000-25-a-b"
+  },
+  "ng-2001.04": {
+   "exhibition_id": "place",
+   "title": "self-portrait-with-horn-2001-04"
+  },
+  "ng-TR2017.15": {
+   "exhibition_id": "place",
+   "title": "self-portrait-with-two-flowers-in-her-raised-left-hand-tr2017-15"
+  },
+  "ng-EL.57": {
+   "exhibition_id": "place",
+   "title": "stein-on-the-danube-seen-from-the-south-large-el-57"
+  },
+  "ng-Q113997319": {
+   "exhibition_id": "place",
+   "title": "the-black-feathered-hat-q113997319"
+  },
+  "ng-Q107271350": {
+   "exhibition_id": "place",
+   "title": "the-dancer-q107271350"
+  },
+  "ng-EL.196": {
+   "exhibition_id": "place",
+   "title": "the-large-poplar-i-el-196"
+  },
+  "ng-1999.01": {
+   "exhibition_id": "place",
+   "title": "tightrope-walk-1999-01"
+  },
+  "ng-2006.03": {
+   "exhibition_id": "place",
+   "title": "town-among-greenery-the-old-city-iii-2006-03"
+  }
+ }
+}

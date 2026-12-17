@@ -1,0 +1,139 @@
+{
+ "source": "Every checklist object is in the exhibition (MoMA marks its own works \"On view, Floor 6\"; loans come from the audio guide).",
+ "checked": "2026-12-17",
+ "note": "exhibition_id \"place\" = the place-level objects/ folder.",
+ "objects": {
+  "moma-81018": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Maiastra"
+  },
+  "moma-80744": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Mlle Pogany"
+  },
+  "moma-33263": {
+   "exhibition_id": "moma-brancusi",
+   "title": "View of the Artist's Studio"
+  },
+  "moma-81729": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Endless Column"
+  },
+  "moma-83685": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Golden Bird"
+  },
+  "moma-81655": {
+   "exhibition_id": "moma-brancusi",
+   "title": "The Newborn"
+  },
+  "moma-81093": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Socrates"
+  },
+  "moma-57663": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Self-portrait in the studio"
+  },
+  "moma-57175": {
+   "exhibition_id": "moma-brancusi",
+   "title": "View of the Studio: Eve, Plato, and Golden Bird"
+  },
+  "moma-57185": {
+   "exhibition_id": "moma-brancusi",
+   "title": "View of the Studio with Endless Column, Beginning of the World, Adam and Eve, Bird in Space, and Torso of a Young Girl"
+  },
+  "moma-57189": {
+   "exhibition_id": "moma-brancusi",
+   "title": "View of the Studio: Bird in Space"
+  },
+  "moma-81692": {
+   "exhibition_id": "moma-brancusi",
+   "title": "The Cock"
+  },
+  "moma-37813": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Studio drawing"
+  },
+  "moma-37815": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Studio drawing"
+  },
+  "moma-46960": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Leda"
+  },
+  "moma-81033": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Bird in Space"
+  },
+  "moma-81505": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Young Bird"
+  },
+  "moma-81795": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Fish"
+  },
+  "moma-80936": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Blond Negress II"
+  },
+  "moma-57669": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Lily"
+  },
+  "moma-57665": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Endless Column at Târgu Jiu, Romania"
+  },
+  "moma-57661": {
+   "exhibition_id": "moma-brancusi",
+   "title": "View of the studio: Endless Columns III and IV, The Fish, Leda, Cup II"
+  },
+  "moma-57667": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Trunk of a chestnut tree in the studio"
+  },
+  "moma-81503": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Bird in Space"
+  },
+  "moma-loan-man-ray-impasse-ronsin": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Brancusi's studio at 8, impasse Ronsin"
+  },
+  "moma-loan-saw-endless-column": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Brancusi using a saw to cut an Endless Column"
+  },
+  "moma-loan-medallion-the-kiss": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Medallion (The Kiss)"
+  },
+  "moma-loan-the-sorceress": {
+   "exhibition_id": "moma-brancusi",
+   "title": "The Sorceress"
+  },
+  "moma-loan-timidity": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Timidity"
+  },
+  "moma-loan-construction-of-fireplace": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Construction of Fireplace"
+  },
+  "moma-loan-constructing-endless-column-targu-jiu": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Constructing the Endless Column at Târgu Jiu, Romania"
+  },
+  "moma-loan-leda-in-motion": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Leda in Motion"
+  },
+  "moma-loan-boundary-marker": {
+   "exhibition_id": "moma-brancusi",
+   "title": "Boundary Marker"
+  }
+ }
+}

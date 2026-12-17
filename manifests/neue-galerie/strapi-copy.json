@@ -1,0 +1,40 @@
+{
+  "note": "Draft copy. prompt = venue context the guide reads as a source (place prompt + room prompt both apply in a room). greeting = spoken by TTS when the visitor opens that place or room; written in English, other languages are LLM-translated. Facts come from English Wikipedia (Neue Galerie New York, William Starr Miller House, Adele Bloch-Bauer, Berlin Street Scene) and the museum's visit and exhibition pages (Dec 2026, checked, not copied). Hours and tickets are left out on purpose.",
+  "place": {
+    "place_id": "neue-galerie",
+    "name": "Neue Galerie New York",
+    "prompt": "The visitor is at the Neue Galerie New York, a museum of early twentieth-century Austrian and German art and design at 1048 Fifth Avenue, on the corner of East 86th Street, on Manhattan's Museum Mile. The building is the William Starr Miller House, a Louis XIII-style mansion designed by Carrère and Hastings and completed in 1914. Grace Vanderbilt later lived there, and then the YIVO Institute for Jewish Research occupied it, before the art dealer Serge Sabarsky and Ronald S. Lauder bought it in 1994. Sabarsky died in 1996; Lauder carried on their plan, and after Annabelle Selldorf converted the house, the museum opened in November 2001.\n\nUsually the second floor shows Austrian art and design from about 1900 to 1918 (Gustav Klimt, Egon Schiele, Oskar Kokoschka, Richard Gerstl and the Wiener Werkstätte) and the third floor German art of the same era (Die Brücke, Der Blaue Reiter, the Bauhaus and the Weimar years). Klimt's Portrait of Adele Bloch-Bauer I, bought for the museum in 2006 after Adele's niece Maria Altmann won its return from Austria, has been on view since July 2006. Café Sabarsky, a Viennese café, is on the main floor. The museum reopened in autumn 2026 after restoring the building, and its 25th Anniversary Exhibition, drawn from the collection, fills both gallery floors through January 11, 2027. In May 2026 the Neue Galerie and the Metropolitan Museum of Art announced that they will merge in 2028.\n\nDisplays change, so never tell the visitor that a particular collection object is on view today unless they say they are looking at it; Klimt's portrait of Adele Bloch-Bauer is the exception.",
+    "greeting": "Welcome to the Neue Galerie! This Fifth Avenue mansion holds Vienna and Berlin at the dawn of the modern age: Klimt's shimmering gold, Schiele's restless lines, and the blazing colors of the German Expressionists. Upstairs waits Klimt's golden portrait of Adele Bloch-Bauer, a painting with an extraordinary story. I'm Wonder, your guide. Ask me about anything you see. Press talk when you're ready."
+  },
+  "exhibitions": {
+    "neue-galerie-second-floor": {
+      "name": "Second Floor: Austrian Art and Design",
+      "room": null,
+      "prompt": "The visitor is on the second floor of the Neue Galerie, usually given to Austrian art and design from about 1900 to 1918: paintings and drawings by Gustav Klimt, Egon Schiele, Oskar Kokoschka and Richard Gerstl, and furniture, silver, glass and jewelry from the Wiener Werkstätte, the Vienna Workshops founded by Josef Hoffmann and Koloman Moser in 1903. Klimt's Portrait of Adele Bloch-Bauer I (1907), with its gold and silver leaf, hangs on this floor. Adele's husband, the sugar industrialist Ferdinand Bloch-Bauer, commissioned it; after the Nazi annexation of Austria in 1938 he fled and his property was seized, and the painting ended up in the Austrian state gallery, the Belvedere. Adele's niece Maria Altmann sued Austria; the case reached the US Supreme Court in 2004 (Republic of Austria v. Altmann), and an Austrian arbitration panel returned the painting to the heirs in 2006. Ronald Lauder then bought it for the museum, for a price reported at $135 million. During the 25th Anniversary Exhibition (through January 11, 2027) the works on this floor are drawn from the whole collection.",
+      "greeting": "You've reached Vienna around 1900, when Klimt, Schiele and the designers of the Wiener Werkstätte set out to make everything new, from paintings to teaspoons. On this floor hangs Klimt's golden portrait of Adele Bloch-Bauer, seized by the Nazis and won back by her niece more than sixty years later. I'm Wonder. Ask me about the painting, its story, or anything around you.",
+      "card": {
+        "blurb": "Vienna around 1900: Klimt, Schiele, Kokoschka and the Wiener Werkstätte, and Klimt's golden Portrait of Adele Bloch-Bauer I.",
+        "image_object_id": "ng-Q354396"
+      }
+    },
+    "neue-galerie-third-floor": {
+      "name": "Third Floor: German Art",
+      "room": null,
+      "prompt": "The visitor is on the third floor of the Neue Galerie, usually given to German art from about 1905 to 1933, though it often holds temporary exhibitions: the Dresden and Berlin painters of Die Brücke (Ernst Ludwig Kirchner, Karl Schmidt-Rottluff, Emil Nolde), the Munich circle of Der Blaue Reiter (Wassily Kandinsky, Gabriele Münter, Franz Marc, August Macke), the Bauhaus (Lyonel Feininger, Paul Klee, Marianne Brandt) and the painters of the Weimar years (Otto Dix, George Grosz, Max Beckmann). In 1937 the Nazis seized many of these artists' works from German museums and mocked them in the Degenerate Art exhibition. Kirchner's Berlin Street Scene (1913), in the collection, was returned in 2006 by Berlin's Brücke Museum to the heir of the Jewish collector Alfred Hess, and then bought at auction for the Neue Galerie. During the 25th Anniversary Exhibition (through January 11, 2027) the works on this floor are drawn from the whole collection.",
+      "greeting": "Welcome to Germany in an age of upheaval. Before the First World War, the artists of Die Brücke and the Blue Rider painted in colors no one had dared to use; after it, Bauhaus designers and Weimar painters reinvented art again, until the Nazis branded it all degenerate. I'm Wonder. Tell me what catches your eye, and I'll tell you its story.",
+      "card": {
+        "blurb": "Germany from 1905 to 1933: Die Brücke, the Blue Rider, the Bauhaus and the painters of the Weimar years.",
+        "image_object_id": "ng-Q3476580"
+      }
+    },
+    "neue-galerie-cafe-sabarsky": {
+      "name": "Café Sabarsky",
+      "room": null,
+      "prompt": "The visitor is in Café Sabarsky, on the main floor of the Neue Galerie, named for the museum's co-founder, the Vienna-born art dealer Serge Sabarsky. It is modeled on the coffee houses of Vienna around 1900 and furnished with period designs: lighting fixtures by Josef Hoffmann, furniture by Adolf Loos, and banquettes upholstered in a 1912 fabric by Otto Wagner. The Bösendorfer grand piano in the corner is used for the museum's cabaret, chamber and classical concerts. In Vienna's coffee houses, writers, artists and thinkers could sit for hours over a single coffee, reading newspapers and arguing; Austria lists this coffee house culture as part of its intangible cultural heritage.",
+      "greeting": "Welcome to Café Sabarsky, a little piece of Vienna on Fifth Avenue. In Vienna's coffee houses, artists, writers and thinkers lingered for hours over a single cup, and this café carries on the tradition, down to its Josef Hoffmann lamps and Adolf Loos chairs. I'm Wonder. Ask me about Vienna's café life, or about the art upstairs.",
+      "card": {
+        "blurb": "A Viennese café on Fifth Avenue, with Hoffmann lamps, Loos chairs and a Bösendorfer piano."
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "venue": "neue-galerie",
+  "wikidata_collection": "Q59468",
+  "object_id_prefix": "ng-",
+  "overview_intro": "The Neue Galerie New York, at 1048 Fifth Avenue on the corner of East 86th Street, is a museum of early twentieth-century Austrian and German art and design, founded by the art dealer Serge Sabarsky and Ronald S. Lauder and opened in November 2001 in the William Starr Miller House (Carrère and Hastings, 1914). The second floor usually shows Austrian art and design from about 1900 to 1918 (Klimt, Schiele, Kokoschka, Gerstl, the Wiener Werkstätte), and the third floor German art of the same era (Die Brücke, Der Blaue Reiter, the Bauhaus, the Weimar years). The collection is shown in changing selections and exhibitions; Klimt's Portrait of Adele Bloch-Bauer I has been on view since July 2006.",
+  "overview_creators_label": "Artists with works in the collection include",
+  "room_articles": {
+    "neue-galerie-second-floor": [
+      "Adele Bloch-Bauer",
+      "Ferdinand Bloch-Bauer",
+      "Maria Altmann",
+      "Republic of Austria v. Altmann",
+      "Portrait of Adele Bloch-Bauer II"
+    ],
+    "neue-galerie-cafe-sabarsky": [
+      "Viennese coffee house culture",
+      "Bösendorfer",
+      "Serge Sabarsky"
+    ]
+  },
+  "about": {
+    "history_articles": [
+      "Neue Galerie New York",
+      "William Starr Miller House",
+      "Carrère and Hastings",
+      "Edith Starr Miller",
+      "Grace Vanderbilt",
+      "YIVO",
+      "Serge Sabarsky",
+      "Ronald Lauder",
+      "Annabelle Selldorf",
+      "Museum Mile"
+    ],
+    "archive_items": [
+      {
+        "id": "newvisioningerma00sche",
+        "folder": "scheffauer-1924",
+        "title": "Herman George Scheffauer, The New Vision in the German Arts (1924)",
+        "source_year": 1924
+      }
+    ]
+  },
+  "libraries": {
+    "lib-vienna-1900": [
+      "Wiener Moderne",
+      "Vienna Secession",
+      "Secession Building",
+      "Ver sacrum",
+      "Beethoven Frieze",
+      "Kunstschau Wien 1908",
+      "Wiener Werkstätte",
+      "Josef Hoffmann",
+      "Koloman Moser",
+      "Dagobert Peche",
+      "Adolf Loos",
+      "Otto Wagner",
+      "Jugendstil",
+      "Art Nouveau",
+      "Gesamtkunstwerk",
+      "Stoclet Palace",
+      "Thonet",
+      "Richard Gerstl",
+      "Moriz Jung"
+    ],
+    "lib-german-expressionism": [
+      "Expressionism",
+      "Die Brücke",
+      "Der Blaue Reiter",
+      "Bauhaus",
+      "Marianne Brandt",
+      "New Objectivity",
+      "Weimar Republic",
+      "Dada",
+      "Degenerate art",
+      "Degenerate Art exhibition"
+    ],
+    "lib-nazi-looted-art": [
+      "Nazi plunder",
+      "Aryanization",
+      "Washington Principles on Nazi-Confiscated Art",
+      "Holocaust Expropriated Art Recovery Act of 2016",
+      "Monuments, Fine Arts, and Archives program",
+      "Commission for Looted Art in Europe",
+      "Hildebrand Gurlitt",
+      "Cornelius Gurlitt (art collector)",
+      "Fritz Grünbaum",
+      "Portrait of Wally"
+    ]
+  },
+  "artists_library": "lib-artists",
+  "room_greetings": true
+}

@@ -1,0 +1,361 @@
+{
+  "manifest_version": 1,
+  "status": "draft",
+  "prepared": "2026-12-16",
+  "updated": "2026-12-16",
+  "place": {
+    "name": "Neue Galerie New York",
+    "city": "New York",
+    "address": "1048 Fifth Avenue (at East 86th Street), New York, NY 10028",
+    "place_id": "neue-galerie",
+    "content_language": "en",
+    "staging_folder": "/wonderway rag/places/_neue-galerie",
+    "live_folder": "/wonderway rag/places/neue-galerie",
+    "notes": "place_id matches the map (map_locations row 539). Rooms are Dropbox-defined; only the Place is a Strapi entry, made at go-live."
+  },
+  "go_live": {
+    "rooms_in_dropbox": true,
+    "strapi_note": "Only the Place lives in Strapi (content language, place prompt and greeting, hours, mispronunciations). The three rooms are Dropbox-defined. Saving the Place writes its prompt into Pinecone right away.",
+    "steps": [
+      "Confirm the source decisions, the place_id and the room list.",
+      "Create the Strapi Place (place_id neue-galerie) with the prompt and greeting from strapi-copy.json; alternate name \"The Neue\".",
+      "Add the mispronunciations below.",
+      "Rename _neue-galerie to neue-galerie, and move the three new libraries and any new artists from _library into library.",
+      "After the next ingest: 3 rows in location_relationships with parent neue-galerie and source dropbox; try ?place=neue-galerie and ?place=neue-galerie-second-floor.",
+      "After January 11, 2027: update the place prompt (the 25th Anniversary Exhibition ends; Austrian Masterworks opens January 13)."
+    ],
+    "mispronunciations": [
+      "Neue Galerie",
+      "Klimt",
+      "Schiele",
+      "Kokoschka",
+      "Gerstl",
+      "Bloch-Bauer",
+      "Wiener Werkstätte",
+      "Secession",
+      "Jugendstil",
+      "Kirchner",
+      "Brücke",
+      "Blaue Reiter",
+      "Münter",
+      "Feininger",
+      "Kandinsky",
+      "Modersohn-Becker",
+      "Schmidt-Rottluff",
+      "Sabarsky",
+      "Selldorf",
+      "Bösendorfer",
+      "Loos",
+      "Moser"
+    ]
+  },
+  "stats": [
+    {
+      "value": "28",
+      "label": "Neue Galerie objects on Wikidata (CC0); 2 with an English Wikipedia article (Adele Bloch-Bauer I, Berlin Street Scene)"
+    },
+    {
+      "value": "3",
+      "label": "rooms: second floor (Austria), third floor (Germany), Café Sabarsky"
+    },
+    {
+      "value": "3",
+      "label": "new shared libraries (Vienna 1900, German Expressionism, Nazi-looted art), plus 3 reused"
+    },
+    {
+      "value": "0",
+      "label": "Neue Galerie texts or images usable without a deal"
+    }
+  ],
+  "findings": [
+    {
+      "title": "The Neue Galerie's own content needs a deal.",
+      "body": "neuegalerie.org allows copying only for limited noncommercial, educational and personal use (or fair use); anything else needs written permission, and collection images are licensed through Art Resource. Many works are still in copyright (Kokoschka, Dix, Beckmann, Kandinsky, Münter, Feininger, Schmidt-Rottluff). Wall texts, the audio guide and exhibition pages are outreach."
+    },
+    {
+      "title": "Open object data is thin but covers the stars.",
+      "body": "Wikidata lists 28 collection objects (6 Klimt, 4 Kokoschka, Schiele, Kirchner, Dix, Münter, Kandinsky, Beckmann, Feininger, Modersohn-Becker…), 15 with a Commons image. Only Adele Bloch-Bauer I and Berlin Street Scene have English articles. Klimt's The Dancer is located here on Wikidata but not recorded as in the collection, so it is not pulled."
+    },
+    {
+      "title": "The whole building is one show right now.",
+      "body": "The museum reopened in autumn 2026 after restoring the building. The 25th Anniversary Exhibition, drawn from the collection, fills both floors from November 12, 2026 to January 11, 2027; Austrian Masterworks follows from January 13, 2027. Floor themes are written as \"usually\"."
+    },
+    {
+      "title": "Merger with the Met in 2028.",
+      "body": "Announced May 2026: the museum will become the Met Ronald S. Lauder Neue Galerie. Worth revisiting then: the Met's CC0 open access may eventually cover this collection."
+    },
+    {
+      "title": "Hard history, stated plainly.",
+      "body": "Adele Bloch-Bauer I and Berlin Street Scene were both taken from Jewish owners under the Nazis and returned to heirs in 2006 before the museum bought them; much of this art was branded \"degenerate\" in 1937. The house's first family included Edith Starr Miller, author of an antisemitic conspiracy book; it later housed the YIVO Institute for Jewish Research."
+    }
+  ],
+  "exhibitions": [
+    {
+      "id": "neue-galerie-second-floor",
+      "name": "Second Floor: Austrian Art and Design",
+      "room": null,
+      "floor": "2",
+      "folder": "exhibitions/second-floor",
+      "libraries": [
+        "lib-vienna-1900",
+        "lib-nazi-looted-art",
+        "lib-drawings-and-prints"
+      ],
+      "on_view": null,
+      "notes": "Klimt, Schiele, Kokoschka, Gerstl, Wiener Werkstätte. Adele Bloch-Bauer I is placed here (on view since 2006); other objects stay at the place level."
+    },
+    {
+      "id": "neue-galerie-third-floor",
+      "name": "Third Floor: German Art",
+      "room": null,
+      "floor": "3",
+      "folder": "exhibitions/third-floor",
+      "libraries": [
+        "lib-german-expressionism",
+        "lib-nazi-looted-art",
+        "lib-drawings-and-prints"
+      ],
+      "on_view": null,
+      "notes": "Die Brücke, Der Blaue Reiter, Bauhaus, Weimar. Often given to temporary exhibitions."
+    },
+    {
+      "id": "neue-galerie-cafe-sabarsky",
+      "name": "Café Sabarsky",
+      "room": null,
+      "floor": "1",
+      "folder": "exhibitions/cafe-sabarsky",
+      "libraries": [
+        "lib-vienna-1900"
+      ],
+      "on_view": null,
+      "notes": "Viennese café on the main floor: Hoffmann lighting, Loos furniture, Otto Wagner fabric, Bösendorfer piano. Card photo from Commons (public domain)."
+    }
+  ],
+  "place_libraries": [
+    "lib-vienna-1900",
+    "lib-german-expressionism",
+    "lib-nazi-looted-art",
+    "lib-artists",
+    "lib-drawings-and-prints",
+    "lib-gilded-age-new-york"
+  ],
+  "libraries": [
+    {
+      "id": "lib-vienna-1900",
+      "name": "Vienna 1900",
+      "covers": "Wiener Moderne, the Secession and its building, Ver Sacrum, the Beethoven Frieze, Kunstschau 1908, the Wiener Werkstätte, Hoffmann, Moser, Peche, Loos, Otto Wagner, Jugendstil, Stoclet Palace, Thonet, Gerstl",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any Austrian or Art Nouveau collection; the Met's modern design"
+    },
+    {
+      "id": "lib-german-expressionism",
+      "name": "German Expressionism and the Bauhaus",
+      "covers": "Expressionism, Die Brücke, Der Blaue Reiter, Bauhaus, New Objectivity, Weimar Republic, Dada, \"degenerate art\" and the 1937 exhibition",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "MoMA, the Met's modern wing, Guggenheim"
+    },
+    {
+      "id": "lib-nazi-looted-art",
+      "name": "Nazi-looted art and restitution",
+      "covers": "Nazi plunder, Aryanization, the Washington Principles, the HEAR Act, the Monuments Men, the Gurlitt case, Fritz Grünbaum, Portrait of Wally",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any museum with restituted or contested works"
+    },
+    {
+      "id": "lib-artists",
+      "name": "Artists (shared)",
+      "covers": "Reused; new artists added",
+      "sources": [
+        "wikidata",
+        "wikipedia-en",
+        "getty-ulan"
+      ],
+      "reuse": "All venues"
+    },
+    {
+      "id": "lib-drawings-and-prints",
+      "name": "Drawings and prints",
+      "covers": "Reused (Morgan)",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Schiele and Klimt drawings, Expressionist prints"
+    },
+    {
+      "id": "lib-gilded-age-new-york",
+      "name": "Gilded Age New York",
+      "covers": "Reused (Frick, Morgan): the Fifth Avenue mansions",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": ""
+    }
+  ],
+  "venue_content": [
+    {
+      "folder": "about/history",
+      "scope": "venue",
+      "what": "The museum, the founders, the William Starr Miller House and its residents (Edith Starr Miller, Grace Vanderbilt, YIVO), Carrère and Hastings, Selldorf, Museum Mile",
+      "sources": [
+        "wikipedia-en"
+      ]
+    },
+    {
+      "folder": "about/scheffauer-1924",
+      "scope": "venue",
+      "what": "A 1924 English book on German Expressionism, written while it was new: tagged historical",
+      "sources": [
+        "scheffauer-1924"
+      ]
+    },
+    {
+      "folder": "about/collection-overview",
+      "scope": "venue",
+      "what": "Overview we write from the open data",
+      "sources": [
+        "wikidata"
+      ]
+    },
+    {
+      "folder": "objects",
+      "scope": "object",
+      "what": "Every Wikidata object at the place level, except Adele Bloch-Bauer I (second floor)",
+      "sources": [
+        "wikidata",
+        "commons",
+        "wikipedia-en"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "wikidata",
+      "name": "Wikidata",
+      "status": "ingest",
+      "license": "CC0",
+      "scope": "object, venue",
+      "gives": "28 collection objects with creators, dates and inventory numbers.",
+      "access": "SPARQL endpoint",
+      "volume": "28 records",
+      "checked": "2026-12-16",
+      "decision": null
+    },
+    {
+      "id": "commons",
+      "name": "Wikimedia Commons images",
+      "status": "ingest",
+      "license": "Public domain for works by artists who died before 1956 or so (checked per file); free-licensed photos otherwise",
+      "scope": "object",
+      "gives": "One image per object where the file is free (Wikidata P18), 1280px. Works still in copyright have no free image and get none.",
+      "access": "Commons API, thumbnails",
+      "volume": "~15 images",
+      "checked": "2026-12-16",
+      "decision": null
+    },
+    {
+      "id": "wikipedia-en",
+      "name": "English Wikipedia",
+      "status": "attrib",
+      "license": "CC BY-SA 4.0",
+      "scope": "venue, object, universal",
+      "gives": "The museum and house, Adele Bloch-Bauer and the Altmann case, the two object articles and the three new libraries.",
+      "access": "Action API, by revision, 1 request/s",
+      "volume": "~60 articles",
+      "checked": "2026-12-16",
+      "decision": null
+    },
+    {
+      "id": "scheffauer-1924",
+      "name": "Scheffauer, The New Vision in the German Arts (1924, Internet Archive)",
+      "status": "ingest",
+      "license": "Public domain in the US (published 1924)",
+      "scope": "venue",
+      "gives": "A contemporary English account of Expressionism: Kandinsky, Pechstein, Feininger, Kokoschka. Clean OCR.",
+      "access": "Internet Archive djvu text",
+      "volume": "1 book",
+      "checked": "2026-12-16",
+      "decision": null
+    },
+    {
+      "id": "getty-ulan",
+      "name": "Getty ULAN",
+      "status": "ingest",
+      "license": "ODC-By",
+      "scope": "universal",
+      "gives": "Fallback biographies for artists without an English article.",
+      "access": "SPARQL",
+      "volume": "few",
+      "checked": "2026-12-16",
+      "decision": null
+    },
+    {
+      "id": "neue-site",
+      "name": "neuegalerie.org",
+      "status": "outreach",
+      "license": "All rights reserved (noncommercial/personal use only)",
+      "scope": "venue, object",
+      "gives": "Exhibition texts, collection notes, current displays.",
+      "access": "Not fetched for ingest",
+      "volume": "",
+      "checked": "2026-12-16",
+      "decision": null
+    }
+  ],
+  "outreach": [
+    {
+      "source": "neue-site",
+      "name": "Neue Galerie New York",
+      "why": "What is on view, wall texts and the stories of the decorative arts are only described by the museum.",
+      "ask": "License exhibition and collection text for the guide, or a venue partnership. After the 2028 merger, ask the Met whether the collection joins its open access.",
+      "contact": "neuegalerie.org (Art Resource for images)"
+    }
+  ],
+  "rate_limits": [
+    {
+      "host": "Wikipedia, Wikidata, Internet Archive, Commons",
+      "policy": "1 request/s (Wikidata SPARQL 2 s apart), maxlag, backoff, cache by revision. User-Agent ResearchBot/0.1."
+    },
+    {
+      "host": "neuegalerie.org",
+      "policy": "Read for fact-checking only; nothing ingested."
+    }
+  ],
+  "staging_layout": "/wonderway rag/places/_neue-galerie/\n  _review/manifest.json, manifest.html, pull.json, placements.json, strapi-copy.json\n  metadata.json   {\"place_id\":\"neue-galerie\",\"place_name\":\"Neue Galerie New York\"}\n  libraries.json\n  about/  history/  scheffauer-1924/  collection-overview/\n  objects/\n  exhibitions/\n    second-floor/ (Adele Bloch-Bauer I)  third-floor/  cafe-sabarsky/   metadata.json  libraries.json  prompt.md  greeting.txt  card.*  (wikipedia/)\n/wonderway rag/_library/\n  vienna-1900/  german-expressionism/  nazi-looted-art/  artists/<new artists>\n\nTo go live: rename _neue-galerie → neue-galerie and publish the new libraries.",
+  "decisions": [
+    {
+      "date": "2026-12-16",
+      "topic": "place_id",
+      "decision": "neue-galerie, matching map_locations row 539."
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "Rooms",
+      "decision": "Proposed: the two gallery floors and Café Sabarsky. Floor themes are \"usually\", since exhibitions take over floors."
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "Objects",
+      "decision": "Proposed: Adele Bloch-Bauer I on the second floor; every other object at the place level."
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "Room greetings",
+      "decision": "On, as for the Morgan."
+    },
+    {
+      "date": "2026-12-16",
+      "topic": "Room card photos",
+      "decision": "Second floor: Adele Bloch-Bauer I; third floor: Berlin Street Scene (both public domain, from their objects). Café Sabarsky: File:Cafe_Sabarsky_1057.JPG (Gryffindor, public domain), added by hand to the staged folder: the puller does not make it, so re-add it if the venue is re-staged."
+    }
+  ],
+  "open_questions": [
+    "The place prompt names the 25th Anniversary Exhibition (to January 11, 2027): update it then.",
+    "Check the room drafts in strapi-copy.json."
+  ]
+}

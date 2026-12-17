@@ -28,6 +28,10 @@
  * object's GalleryNumber places it in the room whose manifest entry lists
  * that gallery in met_galleries (placements.json still wins), its facts go
  * in met.md (CC0) and up to images_per_object Met CC0 photos go in vision/.
+ * Or, for a loan exhibition, from a hand-made checklist (pull.json
+ * "checklist": { file, source_publisher, license }): each entry's catalogue
+ * facts go in catalogue.md. Archive items and library books can take an
+ * "excerpt": { from, to } to keep one essay out of a magazine issue.
  *   wonderway rag/_library/<topic>/       shared libraries
  *   wonderway rag/_library/artists/<artist>/   one folder per artist (additive:
  *                                         other venues' artists are kept)
@@ -95,6 +99,37 @@ type Manifest = {
   libraries: { id: string; name: string; covers: string }[];
   sources: { id: string; decision: string | null }[];
 };
+/**
+ * Part of an archive item: from the first occurrence of `from` (in the
+ * cleaned OCR text) up to, not including, the next `to` after it. For one
+ * essay in a magazine issue.
+ */
+type Excerpt = { from: string; to?: string };
+
+type ChecklistEntry = {
+  /** Object id without the venue prefix, e.g. the museum's own work id. */
+  id: string;
+  title: string;
+  /** As the museum writes it: "1910-12", "version I, 1913 (after a marble of 1912)". */
+  date?: string;
+  artist: string;
+  artist_wikidata?: string;
+  /** Short type for metadata: sculpture, photograph, drawing, film… */
+  type?: string;
+  medium?: string;
+  dimensions?: string;
+  credit?: string;
+  accession?: string;
+  /** A loan (not the venue's own); owner names the lender when known. */
+  loan?: boolean;
+  owner?: string;
+  url?: string;
+  wikidata?: string;
+  enwiki?: string;
+  /** Anything else worth one sentence (an audio stop, a related work). */
+  note?: string;
+};
+
 type PullPlan = {
   /** Objects = items in this Wikidata collection (P195), e.g. a museum. */
   wikidata_collection?: string;
@@ -104,6 +139,17 @@ type PullPlan = {
   object_types_exclude?: string[];
   /** Drop these Wikidata items outright (e.g. the zoo, a separate venue). */
   object_exclude?: string[];
+  /**
+   * Or objects from a hand-made checklist (manifests/<venue>/<file>): for a
+   * loan exhibition that no open collection covers. Each entry's facts
+   * (title, date, medium, credit line…) go in catalogue.md.
+   */
+  checklist?: {
+    file: string;
+    /** Who the facts come from, e.g. "The Museum of Modern Art". */
+    source_publisher: string;
+    license: string;
+  };
   /** Or objects from the Met collection API (instead of Wikidata). */
   met?: {
     department_ids: number[];
@@ -130,11 +176,14 @@ type PullPlan = {
   room_articles?: Record<string, string[]>;
   about: {
     history_articles: string[];
-    archive_items: { id: string; folder: string; title: string; source_year: number }[];
+    archive_items: { id: string; folder: string; title: string; source_year: number; excerpt?: Excerpt }[];
   };
   libraries: Record<string, string[]>;
-  /** Public-domain books (Internet Archive) per library, in <library>/books/<id>/. */
-  library_archive?: Record<string, { id: string; title: string; author: string; source_year: number }[]>;
+  /** Public-domain books (Internet Archive) per library, in <library>/books/<folder ?? id>/. */
+  library_archive?: Record<
+    string,
+    { id: string; title: string; author: string; source_year: number; excerpt?: Excerpt; folder?: string }[]
+  >;
   /** Library that gets a biography for every artist in the collection. */
   artists_library?: string;
   /** Write greeting.txt in each room (an mp3 per language at go-live). */
@@ -165,7 +214,13 @@ const roomCopy = existsSync(COPY_FILE)
   ? (JSON.parse(readFileSync(COPY_FILE, "utf8")) as {
       exhibitions: Record<
         string,
-        { prompt?: string; greeting?: string; card?: { blurb: string; image_object_id?: string } }
+        {
+          prompt?: string;
+          greeting?: string;
+          card?: { blurb: string; image_object_id?: string };
+          /** Written as the room's mispronunciations.json ([{ entry, aliases }]). */
+          mispronunciations?: { entry: string; aliases: string }[];
+        }
       >;
     }).exhibitions
   : {};
@@ -315,6 +370,8 @@ type ObjectRow = {
   lng: number | null;
   /** Met mode: the full Met record. */
   met?: MetObject;
+  /** Checklist mode: the hand-made entry. */
+  checklist?: ChecklistEntry;
 };
 
 async function loadObjects(source: { collection?: string; locatedIn?: string }): Promise<ObjectRow[]> {
@@ -481,6 +538,65 @@ async function loadMetObjects(met: NonNullable<PullPlan["met"]>): Promise<Object
       met: o,
     };
   });
+}
+
+// ─── checklist objects ───────────────────────────────────────────────────────
+
+function loadChecklist(file: string): ObjectRow[] {
+  const entries = (JSON.parse(readFileSync(join(MANIFEST_DIR, file), "utf8")) as { objects: ChecklistEntry[] }).objects;
+  const seen = new Set<string>();
+  return entries.flatMap((e) => {
+    if (seen.has(e.id)) {
+      report.errors.push(`${file}: duplicate id ${e.id}`);
+      return [];
+    }
+    seen.add(e.id);
+    return [{
+      qid: e.wikidata ?? "",
+      label: e.title,
+      description: null,
+      creators: [e.artist],
+      types: e.type ? [e.type] : [],
+      materials: [],
+      inception: e.date ?? null,
+      inventory: e.accession ?? null,
+      heightCm: null,
+      widthCm: null,
+      enwiki: e.enwiki ?? null,
+      image: null,
+      creatorIds: e.artist_wikidata ? [e.artist_wikidata] : [],
+      lat: null,
+      lng: null,
+      checklist: e,
+    }];
+  });
+}
+
+/** Catalogue facts as one chunk; the date is kept as the museum writes it. */
+function checklistSentence(e: ChecklistEntry, placeName: string): string {
+  const parts = [`${e.title}${e.date ? ` (${e.date})` : ""} is a ${e.type ?? "work"} by ${e.artist}.`];
+  if (e.medium) parts.push(`Medium: ${e.medium}.`);
+  if (e.dimensions) parts.push(`Dimensions: ${e.dimensions}.`);
+  parts.push(
+    e.owner
+      ? `It is on loan to ${placeName} from ${e.owner}.`
+      : e.loan
+        ? `It is lent to ${placeName} for this exhibition.`
+        : `It is in the collection of ${placeName}${e.accession ? `, object number ${e.accession}` : ""}${e.credit ? ` (${e.credit})` : ""}.`,
+  );
+  if (e.owner && e.credit) parts.push(`Credit: ${e.credit}.`);
+  if (e.note) parts.push(e.note);
+  return parts.join(" ");
+}
+
+/** The excerpt's text, or the whole text when none is set; null when a marker is missing. */
+function applyExcerpt(text: string, excerpt?: Excerpt): string | null {
+  if (!excerpt) return text;
+  const start = text.indexOf(excerpt.from);
+  if (start < 0) return null;
+  const end = excerpt.to ? text.indexOf(excerpt.to, start + excerpt.from.length) : -1;
+  if (excerpt.to && end < 0) return null;
+  return text.slice(start, end < 0 ? undefined : end).trim();
 }
 
 /** "Point(lng lat)" → { lat, lng }; nulls when absent. */
@@ -671,9 +787,11 @@ async function main() {
   const objects = (
     plan.met
       ? await loadMetObjects(plan.met)
-      : await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
+      : plan.checklist
+        ? loadChecklist(plan.checklist.file)
+        : await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
   ).filter(keepObject);
-  console.log(`[pull] ${plan.met ? "met" : "wikidata"}: ${objects.length} objects`);
+  console.log(`[pull] ${plan.met ? "met" : plan.checklist ? "checklist" : "wikidata"}: ${objects.length} objects`);
   const artists = plan.artists_library ? await loadArtists(objects.flatMap((o) => o.creatorIds)) : [];
   if (plan.artists_library) console.log(`[pull] wikidata: ${artists.length} artists`);
   const libraryTitles = Object.values(plan.libraries).flat();
@@ -720,6 +838,8 @@ async function main() {
   for (const item of plan.about.archive_items) {
     try {
       const doc = await fetchArchiveText(item.id);
+      const text = applyExcerpt(doc.text, item.excerpt);
+      if (text == null) throw new Error(`excerpt markers not found: ${JSON.stringify(item.excerpt)}`);
       const folder = `${PLACE_DIR}/about/${item.folder}`;
       write(`${folder}/metadata.json`, json({
         source_publisher: "Internet Archive (public domain)",
@@ -727,7 +847,7 @@ async function main() {
         source_type: "historical",
         source_year: item.source_year,
       }));
-      const chunks = chunkParagraphs(doc.text, CHUNK_CHARS).map((c) => `${item.title}\n\n${c}`);
+      const chunks = chunkParagraphs(text, CHUNK_CHARS).map((c) => `${item.title}\n\n${c}`);
       for (let i = 0; i < chunks.length; i += CHUNKS_PER_FILE) {
         const part = String(i / CHUNKS_PER_FILE + 1).padStart(2, "0");
         writeText(`${folder}/part-${part}.md`, {
@@ -784,7 +904,7 @@ async function main() {
   const objectFolder = new Map<string, string>();
   for (const o of objects) {
     // Met: the Met's object id (stable, ASCII); accession numbers carry en dashes
-    const objectId = `${plan.object_id_prefix}${o.met ? o.met.objectID : o.inventory ?? o.qid}`;
+    const objectId = `${plan.object_id_prefix}${o.met ? o.met.objectID : o.checklist ? o.checklist.id : o.inventory ?? o.qid}`;
     const gallery = o.met?.GalleryNumber?.trim() ? normalizeGallery(o.met.GalleryNumber) : null;
     if (gallery && !galleryRoom.has(gallery) && !metReport.unmapped_galleries.includes(gallery)) {
       metReport.unmapped_galleries.push(gallery);
@@ -800,7 +920,7 @@ async function main() {
       report.errors.push(`placements.json: ${objectId} → unknown exhibition ${target}`);
     }
     placed[target === "place" ? "place" : target && roomFolder.has(target) ? "room" : "unassigned"]++;
-    const folder = `${parent}/${slugify(o.label)}-${o.met ? o.met.objectID : o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
+    const folder = `${parent}/${slugify(o.label)}-${o.met ? o.met.objectID : o.checklist ? slugify(o.checklist.id) : o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
     objectFolder.set(objectId, folder);
     write(`${folder}/metadata.json`, json({
       object_id: objectId,
@@ -814,8 +934,25 @@ async function main() {
             ...(gallery ? { gallery } : {}),
           }
         : {}),
+      ...(o.checklist?.accession ? { accession_number: o.checklist.accession } : {}),
+      ...(o.checklist?.owner ? { owner: o.checklist.owner } : {}),
+      ...(o.checklist?.loan ? { loan: true } : {}),
       scope: "object",
     }));
+    if (o.checklist && plan.checklist) {
+      writeText(`${folder}/catalogue.md`, {
+        title: o.label,
+        source_title: `${o.label} (${plan.checklist.source_publisher}${o.checklist.accession ? `, ${o.checklist.accession}` : ""})`,
+        ...(o.checklist.url ? { source_url: o.checklist.url } : {}),
+        source_publisher: plan.checklist.source_publisher,
+        license: plan.checklist.license,
+        retrieved_at: TODAY,
+        ...(o.qid ? { wikidata: o.qid } : {}),
+      }, [checklistSentence(o.checklist, placeName)]);
+      const a = o.enwiki ? articleCache.get(o.enwiki) : null;
+      if (a) writeArticle(folder, a);
+      continue;
+    }
     if (o.met) {
       writeText(`${folder}/met.md`, {
         title: o.label,
@@ -887,6 +1024,9 @@ async function main() {
   for (const e of manifest.exhibitions) {
     const copy = roomCopy[e.id];
     if (copy?.prompt) write(`${PLACE_DIR}/${e.folder}/prompt.md`, `${copy.prompt}\n`);
+    if (copy?.mispronunciations?.length) {
+      write(`${PLACE_DIR}/${e.folder}/mispronunciations.json`, json(copy.mispronunciations));
+    }
     if (plan.room_greetings && copy?.greeting) {
       write(`${PLACE_DIR}/${e.folder}/greeting.txt`, `${copy.greeting}\n`);
     }
@@ -945,7 +1085,9 @@ async function main() {
     for (const book of books) {
       try {
         const doc = await fetchArchiveText(book.id);
-        const folder = `${dir}/books/${book.id}`;
+        const text = applyExcerpt(doc.text, book.excerpt);
+        if (text == null) throw new Error(`excerpt markers not found: ${JSON.stringify(book.excerpt)}`);
+        const folder = `${dir}/books/${book.folder ?? book.id}`;
         write(`${folder}/metadata.json`, json({
           source_publisher: "Internet Archive (public domain)",
           license: "Public domain (US)",
@@ -953,7 +1095,7 @@ async function main() {
           source_year: book.source_year,
         }));
         const head = `${book.title} (${book.author}, ${book.source_year})`;
-        const chunks = chunkParagraphs(doc.text, CHUNK_CHARS).map((c) => `${head}\n\n${c}`);
+        const chunks = chunkParagraphs(text, CHUNK_CHARS).map((c) => `${head}\n\n${c}`);
         for (let i = 0; i < chunks.length; i += CHUNKS_PER_FILE) {
           const part = String(i / CHUNKS_PER_FILE + 1).padStart(2, "0");
           writeText(`${folder}/part-${part}.md`, {

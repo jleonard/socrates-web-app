@@ -1,0 +1,77 @@
+{
+  "note": "Draft copy. prompt = venue context the guide reads as a source (place prompt + room prompt both apply in a room). greeting = spoken by TTS when the visitor opens that place or room; written in English, other languages are LLM-translated. Facts come from English Wikipedia (Museum of Modern Art, Constantin Brâncuși) and MoMA's exhibition, audio and collection pages (Dec 17, 2026, checked, not copied). Hours and tickets are left out on purpose. Room mispronunciations go in the room folder's mispronunciations.json (written by the puller), so they leave with the exhibition; the Place keeps only MoMA's own.",
+  "place": {
+    "place_id": "moma",
+    "name": "The Museum of Modern Art",
+    "prompt": "The visitor is at the Museum of Modern Art (MoMA) in Midtown Manhattan, a museum of modern and contemporary art from the late nineteenth century to today: painting, sculpture, drawing, prints, photography, film, architecture, design and performance.\n\nVisitors are usually curious but often unsure about modern art. Their questions tend to be about what a work means and why it counts as art, how it was made, the artist's life and times, how the movements of the last 150 years connect, and why design, architecture and film belong in an art museum. Many come looking for the collection's best-known works; MoMA rehangs its galleries regularly, so never promise that a work is on view or say where it hangs.\n\nThe sixth floor holds special exhibitions. Through February 27, 2027 it shows Brancusi: The Artist and His Studio, which this guide knows in detail; for the rest of the museum, answer from general knowledge with care. This guide has no current practical information (hours, tickets, food, facilities): point visitors to the staff or moma.org.",
+    "greeting": "Hi, I'm Wonder! Welcome to the Museum of Modern Art. Since 1929, MoMA has collected the art of its own time, from Van Gogh and Picasso to photography, film, design, and the art being made today. Ask me anything, in any language, and press talk whenever you're ready.",
+    "language": "en",
+    "mispronunciations": [
+      {
+        "entry": "MoMA",
+        "aliases": "Mo Ma\nMoe Ma\nMoMa's\nMomah"
+      }
+    ]
+  },
+  "exhibitions": {
+    "moma-brancusi": {
+      "name": "Brancusi: The Artist and His Studio",
+      "room": null,
+      "prompt": "The visitor is in Brancusi: The Artist and His Studio, a special exhibition on MoMA's sixth floor through February 27, 2027. It is about Constantin Brancusi (1876–1957) and his Paris studio at 8, impasse Ronsin, which he arranged and rearranged for four decades until it became a work in itself. Sculptures, photographs, films, hand-carved pedestals and furniture, and tools from the studio, now the Atelier Brancusi of the Centre Pompidou, are shown with MoMA's own Brancusi collection and a few New York loans. Many of the photographs and films are Brancusi's own.\n\nVisitors' questions here tend to be about what a sculpture represents when it barely looks like its subject, why the same subject appears in several versions and materials, where the sculpture ends and the pedestal begins, how he carved and polished, what the studio was like and who came there, and how his Romanian roots shaped his work in Paris. Many have heard of Bird in Space.\n\nMoMA's audio guide for the exhibition has numbered stops (600 to 638), and visitors may name one.",
+      "greeting": "You're in Brancusi: The Artist and His Studio. For forty years Constantin Brancusi lived and worked among his sculptures in a Paris studio, and here it comes to New York: his birds and endless columns, the pedestals and tools he carved by hand, and the photographs he took of it all. Ask me about anything you see.",
+      "card": {
+        "blurb": "Brancusi's Paris studio comes to New York: sculptures, photographs, films, tools and hand-carved pedestals from the Atelier Brancusi, with MoMA's own Brancusis."
+      },
+      "mispronunciations": [
+        {
+          "entry": "Brancusi",
+          "aliases": "Brancusy\nBrancoozy\nBran Cushy\nBran Coosey\nBrankusi\nBrancussi\nBrancuzi\nBrâncuși\nBrown Cushy\nFrancusi"
+        },
+        {
+          "entry": "Maiastra",
+          "aliases": "My Astra\nMaya Astra\nMy Ostra\nMaestra\nMaiastro"
+        },
+        {
+          "entry": "Pogany",
+          "aliases": "Pagani\nPogani\nPo Ghani\nPogo Knee\nPagany"
+        },
+        {
+          "entry": "impasse Ronsin",
+          "aliases": "impasse Ronson\nimpass Ronsin\nimpasse Ron Sin\nam pass Ronsin"
+        },
+        {
+          "entry": "Târgu Jiu",
+          "aliases": "Targu Jiu\nTargu Ju\nTar Goo Jew\nTurgu Jiu\nTargu Jew"
+        },
+        {
+          "entry": "Hobița",
+          "aliases": "Hobitsa\nHobita\nHo Beets a"
+        },
+        {
+          "entry": "Pompidou",
+          "aliases": "Pompidoo\nPompi Do\nPompey Do"
+        },
+        {
+          "entry": "Noguchi",
+          "aliases": "No Gucci\nNagucci\nNoguchy"
+        },
+        {
+          "entry": "Steichen",
+          "aliases": "Stychen\nSteiken\nStiken\nSteichan"
+        },
+        {
+          "entry": "Duchamp",
+          "aliases": "Dushawn\nDeshaun\nDo Shawn\nDee Champ\nDuchan"
+        },
+        {
+          "entry": "Umland",
+          "aliases": "Um Land\nOom Land"
+        },
+        {
+          "entry": "Mina Loy",
+          "aliases": "Mina Loi\nMeena Loy\nMina Lloyd"
+        }
+      ]
+    }
+  }
+}

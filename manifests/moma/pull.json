@@ -1,0 +1,81 @@
+{
+  "venue": "moma",
+  "checklist": {
+    "file": "checklist.json",
+    "source_publisher": "The Museum of Modern Art",
+    "license": "Catalogue facts (title, date, medium, dimensions, credit line), not copyrightable; no MoMA text"
+  },
+  "object_id_prefix": "moma-",
+  "overview_intro": "The Museum of Modern Art (MoMA), at 11 West 53 Street in Midtown Manhattan, opened in 1929 and was among the first museums devoted to modern art. Its sixth floor holds special exhibitions. Through February 27, 2027 it shows Brancusi: The Artist and His Studio, which brings sculptures, photographs, films, furniture, pedestals and tools from Constantin Brancusi's Paris studio (the Atelier Brancusi, lent by the Centre Pompidou while it is closed for renovation) together with MoMA's own Brancusi collection.",
+  "overview_creators_label": "Artists in the exhibition include",
+  "about": {
+    "history_articles": [
+      "Museum of Modern Art",
+      "Alfred H. Barr Jr."
+    ],
+    "archive_items": []
+  },
+  "libraries": {
+    "lib-brancusi": [
+      "Constantin Brâncuși",
+      "Bird in Space",
+      "The Kiss (Brâncuși sculpture)",
+      "Sculptural Ensemble of Constantin Brâncuși at Târgu Jiu",
+      "Princess X",
+      "Sleeping Muse",
+      "Torso of a Young Man",
+      "Hobița",
+      "Târgu Jiu",
+      "Montparnasse",
+      "Modern sculpture",
+      "Pedestal",
+      "Armory Show",
+      "Musée National d'Art Moderne",
+      "Centre Pompidou",
+      "John Quinn (collector)",
+      "Henri-Pierre Roché",
+      "Marcel Duchamp",
+      "Katherine Sophie Dreier",
+      "Société Anonyme (art)",
+      "Edward Steichen",
+      "Joseph Brummer",
+      "Man Ray",
+      "Isamu Noguchi",
+      "Mina Loy",
+      "Erik Satie",
+      "Ezra Pound",
+      "The Little Review",
+      "Margaret Anderson",
+      "Jeanne Robert Foster",
+      "Valentine Hugo",
+      "Eyre de Lanux",
+      "Reginald Pollack",
+      "Henri Gaudier-Brzeska",
+      "Paul Morand",
+      "Walter Conrad Arensberg"
+    ]
+  },
+  "library_archive": {
+    "lib-brancusi": [
+      {
+        "id": "brancusi00bran_0",
+        "title": "Brancusi (Brummer Gallery exhibition catalogue)",
+        "author": "Paul Morand, with Brancusi's own sayings and poems by his contemporaries",
+        "source_year": 1926
+      },
+      {
+        "id": "little-review_autumn-1921_8",
+        "folder": "pound-brancusi-1921",
+        "title": "Brancusi (The Little Review, Autumn 1921)",
+        "author": "Ezra Pound",
+        "source_year": 1921,
+        "excerpt": {
+          "from": "CARVE a thesis in logic",
+          "to": "EIN GESANG"
+        }
+      }
+    ]
+  },
+  "artists_library": "lib-artists",
+  "room_greetings": false
+}
