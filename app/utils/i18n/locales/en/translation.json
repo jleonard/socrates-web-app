@@ -69,5 +69,20 @@
     "allow": "Allow Location Access",
     "deny": "Continue Without Location",
     "disclaimer": "You can change this setting anytime in your browser preferences."
+  },
+  "map": {
+    "explore": "Explore",
+    "directions": "Directions",
+    "today": "Today",
+    "closed_today": "Closed",
+    "open_24h": "Open 24 hours",
+    "open_now": "Open now",
+    "closed_now": "Closed now",
+    "info_source": "Info:",
+    "category": {
+      "museum": "Museum",
+      "landmark": "Landmark",
+      "cultural_institution": "Cultural site"
+    }
   }
 }

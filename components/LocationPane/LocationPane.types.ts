@@ -1,6 +1,9 @@
+import type { MapLocation, OperatingInfo } from "~/types";
+
 export type LocationPaneProps = {
-  title: string;
-  description?: string | null;
+  location: MapLocation;
+  /** Undefined while loading; null when it couldn't be loaded. */
+  info: OperatingInfo | null | undefined;
   onStart: () => void;
   onClose: () => void;
 };

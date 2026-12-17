@@ -494,6 +494,7 @@ export type Database = {
       }
       map_locations: {
         Row: {
+          address: string | null
           category: string
           city: string | null
           country: string | null
@@ -505,18 +506,25 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          opening_hours: string | null
+          osm: Json | null
+          osm_synced_at: string | null
           pageviews: number | null
+          phone: string | null
           place_id: string | null
           prominence: number | null
           prominence_override: number | null
           sitelinks: number | null
           source: string
+          timezone: string | null
           updated_at: string
+          website: string | null
           wikidata_qid: string
           wikipedia_url: string | null
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           category: string
           city?: string | null
           country?: string | null
@@ -528,17 +536,24 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          opening_hours?: string | null
+          osm?: Json | null
+          osm_synced_at?: string | null
           pageviews?: number | null
+          phone?: string | null
           place_id?: string | null
           prominence?: number | null
           prominence_override?: number | null
           sitelinks?: number | null
           source?: string
+          timezone?: string | null
           updated_at?: string
+          website?: string | null
           wikidata_qid: string
           wikipedia_url?: string | null
         }
         Update: {
+          address?: string | null
           category?: string
           city?: string | null
           country?: string | null
@@ -550,13 +565,19 @@ export type Database = {
           lat?: number
           lng?: number
           name?: string
+          opening_hours?: string | null
+          osm?: Json | null
+          osm_synced_at?: string | null
           pageviews?: number | null
+          phone?: string | null
           place_id?: string | null
           prominence?: number | null
           prominence_override?: number | null
           sitelinks?: number | null
           source?: string
+          timezone?: string | null
           updated_at?: string
+          website?: string | null
           wikidata_qid?: string
           wikipedia_url?: string | null
         }

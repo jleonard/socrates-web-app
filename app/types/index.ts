@@ -137,6 +137,27 @@ export type MapLocation = {
   rank: number;
 };
 
+/** Venue card operating info, from GET /api/map/location/:id. */
+export type OperatingInfo = {
+  address: string | null;
+  city: string | null;
+  phone: string | null;
+  website: string | null;
+  /** Null when the venue has no (parseable) opening hours. */
+  hours: {
+    /** Ranges starting today, venue time "HH:MM" ("24:00" = midnight). Empty: closed, all day, or unknown. */
+    today: { from: string; to: string }[];
+    /** Open around the clock today. */
+    all_day: boolean;
+    /** Null when the hours only say something like "by appointment". */
+    open_now: boolean | null;
+    /** OSM free text for today, e.g. "Temporarily closed". */
+    note: string | null;
+  } | null;
+  /** Some field came from OpenStreetMap: the card must credit it. */
+  osm_credit: boolean;
+};
+
 export type ToolLog = {
   tool: "cache" | "rag" | "wikipedia" | "followup" | "fix-speech";
   details?: Json; // score, index, original_query, text, etc.

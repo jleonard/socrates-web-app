@@ -20,7 +20,9 @@
       "prompt": "The visitor is in Brancusi: The Artist and His Studio, a special exhibition on MoMA's sixth floor through February 27, 2027. It is about Constantin Brancusi (1876–1957) and his Paris studio at 8, impasse Ronsin, which he arranged and rearranged for four decades until it became a work in itself. Sculptures, photographs, films, hand-carved pedestals and furniture, and tools from the studio, now the Atelier Brancusi of the Centre Pompidou, are shown with MoMA's own Brancusi collection and a few New York loans. Many of the photographs and films are Brancusi's own.\n\nVisitors' questions here tend to be about what a sculpture represents when it barely looks like its subject, why the same subject appears in several versions and materials, where the sculpture ends and the pedestal begins, how he carved and polished, what the studio was like and who came there, and how his Romanian roots shaped his work in Paris. Many have heard of Bird in Space.\n\nMoMA's audio guide for the exhibition has numbered stops (600 to 638), and visitors may name one.",
       "greeting": "You're in Brancusi: The Artist and His Studio. For forty years Constantin Brancusi lived and worked among his sculptures in a Paris studio, and here it comes to New York: his birds and endless columns, the pedestals and tools he carved by hand, and the photographs he took of it all. Ask me about anything you see.",
       "card": {
-        "blurb": "Brancusi's Paris studio comes to New York: sculptures, photographs, films, tools and hand-carved pedestals from the Atelier Brancusi, with MoMA's own Brancusis."
+        "blurb": "Brancusi's Paris studio comes to New York: sculptures, films, photographs, and the pedestals and tools he carved by hand.",
+        "large_image": "manifests/moma/card-moma-brancusi.jpg",
+        "image_source": "Amedeo Modigliani, Portrait of Constantin Brancusi, c. 1909, pencil on paper. Public domain. https://commons.wikimedia.org/wiki/File:Brancusi_Modigliani_1909.jpg"
       },
       "mispronunciations": [
         {

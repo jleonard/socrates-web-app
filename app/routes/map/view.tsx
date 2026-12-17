@@ -13,10 +13,10 @@ import {
   type MapMouseEvent,
 } from "react-map-gl/mapbox";
 
-import { useLoaderData, useNavigate } from "react-router";
+import { useFetcher, useLoaderData, useNavigate } from "react-router";
 
-import { useMemo, useRef, useState } from "react";
-import type { MapLocation } from "~/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MapLocation, OperatingInfo } from "~/types";
 import {
   getLocationPermission,
   getRememberedLocation,
@@ -124,6 +124,20 @@ const MapView: React.FC = () => {
   const geolocateRef = useRef<GeolocateControlInstance>(null);
   const navigate = useNavigate();
 
+  // Operating info for the selected place (GET /api/map/location/:id).
+  const infoFetcher = useFetcher<OperatingInfo | { error: string }>();
+  const { load: loadInfo } = infoFetcher;
+  useEffect(() => {
+    if (selectedLocation) loadInfo(`/api/map/location/${selectedLocation.id}`);
+  }, [selectedLocation, loadInfo]);
+  const fetched = infoFetcher.data;
+  const info =
+    infoFetcher.state !== "idle" || fetched === undefined
+      ? undefined
+      : "error" in fetched
+        ? null
+        : fetched;
+
   // Start where the user was last seen (this route or /app), else the
   // loader's default. Only read on the client; the map is client-only.
   const initialView = useMemo(() => {
@@ -222,8 +236,8 @@ const MapView: React.FC = () => {
       {selectedLocation && (
         <LocationPane
           key={selectedLocation.id}
-          title={selectedLocation.name}
-          description={selectedLocation.description}
+          location={selectedLocation}
+          info={info}
           onClose={() => setSelectedLocation(null)}
           onStart={() =>
             navigate(

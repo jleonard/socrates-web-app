@@ -11,6 +11,7 @@
     "start": "NODE_OPTIONS='--import ./instrument.server.mjs' react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "map:region": "tsx app/scripts/build-map-region.ts",
+    "map:osm": "tsx app/scripts/sync-map-osm.ts",
     "gen:types": "npx supabase gen types typescript --project-id qzehvyxtbkhmguvyzhcd --schema public > ./app/types/supabase.ts"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "mapbox-gl": "^3.27.0",
     "motion": "^12.38.0",
     "openai": "^5.16.0",
+    "opening_hours": "^3.16.0",
     "pg": "^8.22.0",
     "qs": "^6.16.0",
     "react": "^18.2.0",
@@ -68,6 +70,7 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@photostructure/tz-lookup": "^11.8.0",
     "@react-router/dev": "^7.0.0",
     "@react-router/fs-routes": "^7.0.0",
     "@react-router/remix-routes-option-adapter": "^7.0.0",
