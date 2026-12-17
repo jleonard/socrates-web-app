@@ -19,9 +19,11 @@
     "steps": [
       "Done 2026-12-17: Strapi Place moma and exhibition moma-brancusi published with prompt and greeting.",
       "Done 2026-12-17: _moma renamed to moma; _library/brancusi moved to library/brancusi; constantin-brancusi-q153048 and man-ray-q46139 moved to library/artists.",
+      "Done 2026-12-17: collection rooms floor-5, floor-4, floor-2, sculpture-garden published (Dropbox-defined); about updated; place libraries.json lists the five new libraries; libraries modern-art-1880-1950, postwar-art, contemporary-art, modern-design, history-of-photography and MoMA's credited artists moved to library/.",
       "Add the room mispronunciations (strapi-copy.json, exhibitions.moma-brancusi.mispronunciations) to the Strapi exhibition.",
       "After the next ingest and push-changes: chunks with exhibition_id moma-brancusi and library_id lib-brancusi in Pinecone; try ?place=moma-brancusi.",
-      "After February 27, 2027: unpublish the Strapi exhibition, rename the room folder to _brancusi, and update the place prompt."
+      "After February 27, 2027: unpublish the Strapi exhibition, rename the room folder to _brancusi, and update the place prompt.",
+      "After the next ingest: 4 rows in location_relationships with parent moma and source dropbox; try ?place=moma-floor-5."
     ],
     "mispronunciations": [
       "Brancusi",
@@ -42,20 +44,20 @@
   },
   "stats": [
     {
-      "value": "33",
-      "label": "objects on the checklist: 24 MoMA works marked \"On view, Floor 6\", 9 loans named in the audio guide"
+      "value": "1,579",
+      "label": "works on view in MoMA's CC0 dataset on 2026-12-17"
     },
     {
-      "value": "1",
-      "label": "MoMA Brancusi work on Wikidata, so the checklist is made by hand from MoMA's collection pages"
+      "value": "4",
+      "label": "collection rooms (one per floor, plus the Sculpture Garden), and the Brancusi exhibition"
     },
     {
-      "value": "2",
-      "label": "public-domain primary texts: the 1926 Brummer Gallery catalogue (Morand, Brancusi's sayings, Mina Loy's poem) and Pound's 1921 essay"
+      "value": "6",
+      "label": "new libraries: Brancusi, and five on modern art, postwar art, contemporary art, design and photography"
     },
     {
       "value": "0",
-      "label": "images: Brancusi's works and photographs are in copyright (he died in 1957)"
+      "label": "MoMA images: licensed through Art Resource; free Commons images only"
     }
   ],
   "findings": [
@@ -88,11 +90,94 @@
         "lib-artists"
       ],
       "on_view": "2026-10-25 to 2027-02-27",
-      "notes": "Every checklist object is placed here."
+      "notes": "Every checklist object is placed here.",
+      "owner": "strapi",
+      "moma_galleries": [
+        "Floor 6"
+      ]
+    },
+    {
+      "id": "moma-floor-5",
+      "name": "Collection 1880–1950",
+      "room": null,
+      "floor": "Fifth floor",
+      "folder": "exhibitions/floor-5",
+      "moma_galleries": [
+        "500-523",
+        "Floor 5"
+      ],
+      "libraries": [
+        "lib-modern-art-1880-1950",
+        "lib-modern-design",
+        "lib-history-of-photography",
+        "lib-artists"
+      ],
+      "on_view": null,
+      "notes": "Galleries 500–523, titled by MoMA (e.g. 501 French Landscapes and Interiors, 502 Picasso's Les Demoiselles d'Avignon, 515 Claude Monet's Water Lilies)."
+    },
+    {
+      "id": "moma-floor-4",
+      "name": "Collection 1950–1980",
+      "room": null,
+      "floor": "Fourth floor",
+      "folder": "exhibitions/floor-4",
+      "moma_galleries": [
+        "400-421",
+        "Floor 4"
+      ],
+      "libraries": [
+        "lib-postwar-art",
+        "lib-modern-design",
+        "lib-history-of-photography",
+        "lib-artists"
+      ],
+      "on_view": null,
+      "notes": "Galleries 400–421 (e.g. 403 Mark Rothko, 418 James Rosenquist's F-111)."
+    },
+    {
+      "id": "moma-floor-2",
+      "name": "Collection 1980–Today",
+      "room": null,
+      "floor": "Second floor",
+      "folder": "exhibitions/floor-2",
+      "moma_galleries": [
+        "200-216",
+        "Floor 2"
+      ],
+      "libraries": [
+        "lib-contemporary-art",
+        "lib-modern-design",
+        "lib-history-of-photography",
+        "lib-artists"
+      ],
+      "on_view": null,
+      "notes": "Galleries 201–216 (e.g. 210 Richard Serra's Equal). 2 South is an exhibition space and is left out."
+    },
+    {
+      "id": "moma-sculpture-garden",
+      "name": "The Abby Aldrich Rockefeller Sculpture Garden",
+      "room": null,
+      "floor": "First floor",
+      "folder": "exhibitions/sculpture-garden",
+      "moma_galleries": [
+        "Sculpture Garden"
+      ],
+      "libraries": [
+        "lib-modern-art-1880-1950",
+        "lib-postwar-art",
+        "lib-artists"
+      ],
+      "on_view": null,
+      "notes": "Philip Johnson's garden (1953)."
     }
   ],
   "place_libraries": [
-    "lib-artists"
+    "lib-artists",
+    "lib-modern-art-1880-1950",
+    "lib-postwar-art",
+    "lib-contemporary-art",
+    "lib-modern-design",
+    "lib-history-of-photography"
   ],
   "libraries": [
     {
@@ -109,13 +194,58 @@
     {
       "id": "lib-artists",
       "name": "Artists (shared)",
-      "covers": "Reused; adds Brancusi and Man Ray (facts only for Brancusi, whose biography is in lib-brancusi)",
+      "covers": "Reused; adds every artist with a work on view in the four collection rooms (Wikidata facts, English Wikipedia, Getty ULAN fallback)",
       "sources": [
         "wikidata",
         "wikipedia-en",
         "getty-ulan"
       ],
       "reuse": "All venues"
+    },
+    {
+      "id": "lib-modern-art-1880-1950",
+      "name": "Modern art, 1880–1950",
+      "covers": "Post-Impressionism to the 1940s: Pointillism, Symbolism, Fauvism, Expressionism, Cubism and collage, Futurism, Orphism, Suprematism, Constructivism and the Russian avant-garde, De Stijl, Purism, Dada and readymades, Surrealism, New Objectivity, Precisionism, Regionalism, Mexican muralism, the Harlem Renaissance, the School of Paris, primitivism, Négritude",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any modern or contemporary art venue"
+    },
+    {
+      "id": "lib-postwar-art",
+      "name": "Postwar art, 1950–1980",
+      "covers": "Abstract Expressionism and the New York School, action painting, Color Field, Art Informel and Tachisme, Gutai, Concrete art and Neo-Concretism, Nouveau Réalisme, Zero, assemblage, Neo-Dada, happenings, Fluxus, Pop art, Op art, kinetic art, hard-edge painting, Minimalism, Postminimalism and process art, Conceptual art, Land art, Arte Povera, video and performance art, the feminist art movement",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any modern or contemporary art venue"
+    },
+    {
+      "id": "lib-contemporary-art",
+      "name": "Contemporary art, 1980 to today",
+      "covers": "Postmodern art, the Pictures Generation and appropriation, Neo-expressionism, institutional critique, art and the AIDS crisis (ACT UP, Gran Fury), installation and video installation, relational and social practice art, new media, digital and internet art, sound art, the Young British Artists, biennials",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any modern or contemporary art venue"
+    },
+    {
+      "id": "lib-modern-design",
+      "name": "Modern design and architecture",
+      "covers": "Modernism, the Deutscher Werkbund, the Bauhaus, the Ulm School, modern architecture and the International Style, organic architecture, Broadacre City and Usonia, Streamline Moderne, mid-century modern and Scandinavian design, industrial and graphic design, Swiss Style, typography, posters",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any modern or contemporary art venue"
+    },
+    {
+      "id": "lib-history-of-photography",
+      "name": "History of photography",
+      "covers": "The history of photography, Pictorialism and the Photo-Secession, straight photography and Group f/64, the New Vision and photomontage, the gelatin silver print, documentary and street photography, photojournalism, The Family of Man",
+      "sources": [
+        "wikipedia-en"
+      ],
+      "reuse": "Any modern or contemporary art venue"
     }
   ],
   "venue_content": [
@@ -144,6 +274,18 @@
   ],
   "sources": [
     {
+      "id": "moma-dataset",
+      "name": "MoMA collection dataset (GitHub, MuseumofModernArt/collection)",
+      "status": "ingest",
+      "license": "CC0",
+      "scope": "object",
+      "gives": "Every accessioned work: title, artist and bio, date, medium, dimensions, credit line, object number, classification, department, and OnView (floor and gallery). 1,579 works on view on 2026-12-17.",
+      "access": "Git LFS download of Artworks.json and Artists.json, cached per week",
+      "volume": "161,042 records; ~1,170 kept",
+      "checked": "2026-12-17",
+      "decision": null
+    },
+    {
       "id": "moma-catalogue",
       "name": "MoMA collection pages (catalogue facts)",
       "status": "ingest",
@@ -160,10 +302,10 @@
       "name": "Wikidata",
       "status": "ingest",
       "license": "CC0",
-      "scope": "universal",
-      "gives": "Artist facts for Brancusi and Man Ray.",
+      "scope": "object, universal",
+      "gives": "Objects with a MoMA artwork ID (P2014): Wikipedia article and image; artist facts.",
       "access": "SPARQL endpoint",
-      "volume": "2 records",
+      "volume": "artists and linked works",
       "checked": "2026-12-17",
       "decision": null
     },
@@ -173,9 +315,9 @@
       "status": "attrib",
       "license": "CC BY-SA 4.0",
       "scope": "venue, universal",
-      "gives": "Brancusi, three works, places in his life, his circle; MoMA's history.",
+      "gives": "MoMA's history, object articles, Brancusi and his circle, five movement libraries, artist biographies.",
       "access": "Action API, by revision, 1 request/s",
-      "volume": "~38 articles",
+      "volume": "several hundred articles",
       "checked": "2026-12-17",
       "decision": null
     },
@@ -226,6 +368,18 @@
       "volume": "",
       "checked": "2026-12-17",
       "decision": null
+    },
+    {
+      "id": "commons",
+      "name": "Wikimedia Commons images",
+      "status": "ingest",
+      "license": "Public domain or free license, checked per file",
+      "scope": "object",
+      "gives": "One image per object whose Wikidata item has a free P18 image (mostly works by artists who died long ago).",
+      "access": "Commons API, thumbnails",
+      "volume": "few",
+      "checked": "2026-12-17",
+      "decision": null
     }
   ],
   "outreach": [
@@ -273,12 +427,27 @@
       "date": "2026-12-17",
       "topic": "Room ownership",
       "decision": "The room is a Strapi exhibition (moma-brancusi), not Dropbox-defined: prompt, greeting and mispronunciations live in Strapi."
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "Collection rooms",
+      "decision": "One room per floor (Collection 1880–1950, 1950–1980, 1980–Today) plus the Sculpture Garden, all Dropbox-defined. Objects come from the CC0 dataset's OnView field and are placed by gallery number."
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "Temporary exhibitions",
+      "decision": "Left out (1 South, 2 South, 3 South, 3 East, the Education Center, MoMA PS1). Brancusi is the only exhibition room."
+    },
+    {
+      "date": "2026-12-17",
+      "topic": "Gallery in text",
+      "decision": "Each object's gallery goes in metadata only, not in the chunk text, since MoMA rehangs and the Place prompt says never to say where a work hangs. Re-pull every few months to follow rehangs."
     }
   ],
   "open_questions": [
     "The map lists MoMA as museum-of-modern-art while Strapi and content use moma: link them if the map should open this guide.",
     "Confirm the loans (medium, lender) when MoMA's checklist or wall labels are available; the audio guide gives only titles and dates.",
-    "Is the place just this exhibition for now, or should the permanent collection follow?",
-    "Check the room drafts in strapi-copy.json."
+    "Check the room drafts in strapi-copy.json.",
+    "Re-pull the collection rooms after MoMA rehangs (the dataset updates every few days)."
   ]
 }

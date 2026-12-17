@@ -60,6 +60,7 @@ import {
   metWikidataId,
   normalizeGallery,
 } from "./met";
+import { loadMomaDataset, type MomaArtwork, momaSentence, momaWeek, parseOnView } from "./moma";
 import { type Article, fetchArticle, resolveArticles } from "./wikipedia";
 
 const venue = process.argv[2];
@@ -93,6 +94,10 @@ type Manifest = {
     wikidata?: string | null;
     /** Met venues: the Met gallery numbers in this room ("019", "17"…). */
     met_galleries?: string[];
+    /** MoMA venues: the galleries in this room ("500-523", "Floor 5", "Sculpture Garden"). */
+    moma_galleries?: string[];
+    /** "strapi": the room is a Strapi exhibition, so no room settings files are written. */
+    owner?: string;
     folder: string;
     libraries: string[];
   }[];
@@ -150,6 +155,13 @@ type PullPlan = {
     source_publisher: string;
     license: string;
   };
+  /**
+   * Or works on view from MoMA's CC0 dataset (moma.ts), placed by gallery
+   * through the rooms' moma_galleries; works in galleries no room lists
+   * (temporary exhibition spaces) are dropped. A checklist, when also set,
+   * adds loans and replaces dataset works with the same id.
+   */
+  moma?: Record<string, never>;
   /** Or objects from the Met collection API (instead of Wikidata). */
   met?: {
     department_ids: number[];
@@ -372,6 +384,9 @@ type ObjectRow = {
   met?: MetObject;
   /** Checklist mode: the hand-made entry. */
   checklist?: ChecklistEntry;
+  /** MoMA mode: the dataset record and its gallery ("501", "Floor 5"). */
+  moma?: MomaArtwork;
+  gallery?: string;
 };
 
 async function loadObjects(source: { collection?: string; locatedIn?: string }): Promise<ObjectRow[]> {
@@ -538,6 +553,94 @@ async function loadMetObjects(met: NonNullable<PullPlan["met"]>): Promise<Object
       met: o,
     };
   });
+}
+
+// ─── moma objects ───────────────────────────────────────────────────────────
+
+const momaReport = { on_view: 0, kept: 0, galleries: {} as Record<string, number>, dropped_galleries: {} as Record<string, number> };
+
+async function loadMomaObjects(): Promise<ObjectRow[]> {
+  const { artworks, artists } = await loadMomaDataset(momaWeek(TODAY));
+  const roomGalleries = galleryMatcher(manifest.exhibitions.flatMap((e) => e.moma_galleries ?? []));
+  const rows: { a: MomaArtwork; gallery: string }[] = [];
+  for (const a of artworks) {
+    const where = parseOnView(a.OnView);
+    if (!where) continue;
+    momaReport.on_view++;
+    const g = normalizeGallery(where.gallery);
+    if (!roomGalleries(g)) {
+      momaReport.dropped_galleries[where.gallery] = (momaReport.dropped_galleries[where.gallery] ?? 0) + 1;
+      continue;
+    }
+    momaReport.galleries[where.gallery] = (momaReport.galleries[where.gallery] ?? 0) + 1;
+    rows.push({ a, gallery: g });
+  }
+  momaReport.kept = rows.length;
+
+  // Wikidata items with a MoMA artwork ID (P2014): Wikipedia article and image
+  type B = Record<string, { value: string } | undefined>;
+  const byWork = new Map<string, { qid: string; enwiki: string | null; image: string | null }>();
+  const ids = rows.map((r) => String(r.a.ObjectID)).sort();
+  for (let i = 0; i < ids.length; i += 200) {
+    const batch = ids.slice(i, i + 200);
+    const res = await politeJson<{ results: { bindings: B[] } }>(
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(
+        `SELECT ?id ?i (SAMPLE(?article) AS ?enwiki) (SAMPLE(?img) AS ?image) WHERE {
+  VALUES ?id { ${batch.map((id) => `"${id}"`).join(" ")} }
+  ?i wdt:P2014 ?id .
+  OPTIONAL { ?article schema:about ?i ; schema:isPartOf <https://en.wikipedia.org/> }
+  OPTIONAL { ?i wdt:P18 ?img }
+} GROUP BY ?id ?i`,
+      )}`,
+      { cacheKey: `wikidata:moma-works:${batch.join(",")}:${TODAY}`, accept: "application/sparql-results+json" },
+    );
+    for (const b of res.results.bindings) {
+      byWork.set(b.id!.value, {
+        qid: b.i!.value.split("/").pop()!,
+        enwiki: b.enwiki?.value ? decodeURIComponent(b.enwiki.value.split("/wiki/")[1]).replace(/_/g, " ") : null,
+        image: b.image?.value
+          ? decodeURIComponent(b.image.value.split("/Special:FilePath/")[1] ?? "").replace(/_/g, " ") || null
+          : null,
+      });
+    }
+  }
+
+  return rows.map(({ a, gallery }) => {
+    const wd = byWork.get(String(a.ObjectID));
+    return {
+      qid: wd?.qid ?? "",
+      label: a.Title?.trim() || "Untitled",
+      description: null,
+      creators: a.Artist ?? [],
+      types: a.Classification ? [a.Classification.toLowerCase()] : [],
+      materials: [],
+      inception: a.Date,
+      inventory: a.AccessionNumber,
+      heightCm: null,
+      widthCm: null,
+      enwiki: wd?.enwiki ?? null,
+      image: wd?.image ?? null,
+      creatorIds: (a.ConstituentID ?? [])
+        .map((id) => artists.get(id)?.["Wiki QID"])
+        .filter((q): q is string => !!q),
+      lat: null,
+      lng: null,
+      moma: a,
+      gallery,
+    };
+  });
+}
+
+/** Checklist entries replace dataset works with the same id; the rest are added. */
+function mergeChecklist(objects: ObjectRow[], checklist: ObjectRow[]): ObjectRow[] {
+  const byId = new Map(checklist.map((o) => [o.checklist!.id, o]));
+  const merged = objects.map((o) => {
+    const c = o.moma ? byId.get(String(o.moma.ObjectID)) : undefined;
+    if (!c) return o;
+    byId.delete(c.checklist!.id);
+    return c;
+  });
+  return [...merged, ...byId.values()];
 }
 
 // ─── checklist objects ───────────────────────────────────────────────────────
@@ -787,11 +890,14 @@ async function main() {
   const objects = (
     plan.met
       ? await loadMetObjects(plan.met)
-      : plan.checklist
-        ? loadChecklist(plan.checklist.file)
-        : await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
+      : plan.moma
+        ? mergeChecklist(await loadMomaObjects(), plan.checklist ? loadChecklist(plan.checklist.file) : [])
+        : plan.checklist
+          ? loadChecklist(plan.checklist.file)
+          : await loadObjects({ collection: plan.wikidata_collection, locatedIn: plan.wikidata_located_in })
   ).filter(keepObject);
-  console.log(`[pull] ${plan.met ? "met" : plan.checklist ? "checklist" : "wikidata"}: ${objects.length} objects`);
+  console.log(`[pull] ${plan.met ? "met" : plan.moma ? "moma" : plan.checklist ? "checklist" : "wikidata"}: ${objects.length} objects`);
+  if (plan.moma) console.log(`[pull] moma: ${momaReport.on_view} on view, ${momaReport.kept} in the rooms' galleries; left out: ${JSON.stringify(momaReport.dropped_galleries)}`);
   const artists = plan.artists_library ? await loadArtists(objects.flatMap((o) => o.creatorIds)) : [];
   if (plan.artists_library) console.log(`[pull] wikidata: ${artists.length} artists`);
   const libraryTitles = Object.values(plan.libraries).flat();
@@ -900,16 +1006,21 @@ async function main() {
   const galleryRoom = new Map(
     manifest.exhibitions.flatMap((e) => (e.met_galleries ?? []).map((g) => [normalizeGallery(g), e.id] as const)),
   );
+  // MoMA rooms list ranges ("500-523"), so match each object's gallery against them
+  const momaRoomOf = (g: string) =>
+    manifest.exhibitions.find((e) => e.moma_galleries && galleryMatcher(e.moma_galleries)(g))?.id;
   const placed = { room: 0, place: 0, unassigned: 0 };
   const objectFolder = new Map<string, string>();
   for (const o of objects) {
     // Met: the Met's object id (stable, ASCII); accession numbers carry en dashes
-    const objectId = `${plan.object_id_prefix}${o.met ? o.met.objectID : o.checklist ? o.checklist.id : o.inventory ?? o.qid}`;
+    const objectId = `${plan.object_id_prefix}${o.met ? o.met.objectID : o.checklist ? o.checklist.id : o.moma ? o.moma.ObjectID : o.inventory ?? o.qid}`;
     const gallery = o.met?.GalleryNumber?.trim() ? normalizeGallery(o.met.GalleryNumber) : null;
     if (gallery && !galleryRoom.has(gallery) && !metReport.unmapped_galleries.includes(gallery)) {
       metReport.unmapped_galleries.push(gallery);
     }
-    const target = placements[objectId]?.exhibition_id ?? (gallery ? galleryRoom.get(gallery) : undefined);
+    const target =
+      placements[objectId]?.exhibition_id ??
+      (gallery ? galleryRoom.get(gallery) : o.gallery ? momaRoomOf(o.gallery) : undefined);
     const parent =
       target === "place"
         ? `${PLACE_DIR}/objects`
@@ -920,7 +1031,7 @@ async function main() {
       report.errors.push(`placements.json: ${objectId} → unknown exhibition ${target}`);
     }
     placed[target === "place" ? "place" : target && roomFolder.has(target) ? "room" : "unassigned"]++;
-    const folder = `${parent}/${slugify(o.label)}-${o.met ? o.met.objectID : o.checklist ? slugify(o.checklist.id) : o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
+    const folder = `${parent}/${slugify(o.label)}-${o.met ? o.met.objectID : o.checklist ? slugify(o.checklist.id) : o.moma ? o.moma.ObjectID : o.inventory ? slugify(o.inventory) : o.qid.toLowerCase()}`;
     objectFolder.set(objectId, folder);
     write(`${folder}/metadata.json`, json({
       object_id: objectId,
@@ -935,10 +1046,32 @@ async function main() {
           }
         : {}),
       ...(o.checklist?.accession ? { accession_number: o.checklist.accession } : {}),
+      ...(o.moma
+        ? {
+            ...(o.moma.AccessionNumber ? { accession_number: o.moma.AccessionNumber } : {}),
+            moma_object_id: o.moma.ObjectID,
+            ...(o.gallery ? { gallery: o.gallery } : {}),
+          }
+        : {}),
       ...(o.checklist?.owner ? { owner: o.checklist.owner } : {}),
       ...(o.checklist?.loan ? { loan: true } : {}),
       scope: "object",
     }));
+    if (o.moma) {
+      writeText(`${folder}/moma.md`, {
+        title: o.label,
+        source_title: `${o.label} (The Museum of Modern Art${o.moma.AccessionNumber ? `, ${o.moma.AccessionNumber}` : ""})`,
+        ...(o.moma.URL ? { source_url: o.moma.URL } : {}),
+        source_publisher: "The Museum of Modern Art",
+        license: "CC0 (MoMA collection data)",
+        retrieved_at: TODAY,
+        ...(o.qid ? { wikidata: o.qid } : {}),
+      }, [momaSentence(o.moma, placeName)]);
+      const a = o.enwiki ? articleCache.get(o.enwiki) : null;
+      if (a) writeArticle(folder, a);
+      if (o.image) await writeImage(folder, o, images.get(o.image));
+      continue;
+    }
     if (o.checklist && plan.checklist) {
       writeText(`${folder}/catalogue.md`, {
         title: o.label,
@@ -1022,7 +1155,7 @@ async function main() {
   // room settings: prompt, optional greeting, card blurb + image
   let cards = 0;
   for (const e of manifest.exhibitions) {
-    const copy = roomCopy[e.id];
+    const copy = e.owner === "strapi" ? undefined : roomCopy[e.id];
     if (copy?.prompt) write(`${PLACE_DIR}/${e.folder}/prompt.md`, `${copy.prompt}\n`);
     if (copy?.mispronunciations?.length) {
       write(`${PLACE_DIR}/${e.folder}/mispronunciations.json`, json(copy.mispronunciations));

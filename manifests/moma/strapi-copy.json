@@ -71,7 +71,44 @@
           "entry": "Mina Loy",
           "aliases": "Mina Loi\nMeena Loy\nMina Lloyd"
         }
-      ]
+      ],
+      "note": "Strapi exhibition: this copy is in Strapi; the puller writes no room files for it."
+    },
+    "moma-floor-5": {
+      "name": "Collection 1880–1950",
+      "room": null,
+      "prompt": "The visitor is on MoMA's fifth floor, Collection 1880–1950: about two dozen galleries arranged loosely by time and theme, from the late nineteenth century through the Second World War, with painting, sculpture, drawing, photography, design and film shown side by side.\n\nVisitors' questions here tend to be about the best-known paintings and why they were radical in their day, how one movement led to the next, what artists were responding to (cities and machines, war and revolution, the unconscious, art from outside Europe), and why posters, chairs and photographs hang beside paintings. Many visitors arrive looking for a particular masterpiece. MoMA rehangs these galleries regularly.",
+      "greeting": "You're on the fifth floor, Collection 1880–1950, where modern art begins. In these galleries artists broke with centuries of tradition, from the first bold colors and shattered forms to dreams, machines and revolution. Ask me about anything you see.",
+      "card": {
+        "blurb": "Modern art's first revolutions, from the late 1800s to the Second World War: painting, sculpture, photography and design."
+      }
+    },
+    "moma-floor-4": {
+      "name": "Collection 1950–1980",
+      "room": null,
+      "prompt": "The visitor is on MoMA's fourth floor, Collection 1950–1980: about twenty galleries of postwar art from New York and around the world, with painting, sculpture, photography, prints, design, film and performance shown together.\n\nVisitors' questions here tend to be about abstraction and why a canvas of color or a gesture counts as art, how artists used everyday objects, consumer images and mass media, the move to minimal forms, ideas and the body, and how war, protest and civil rights shaped the work. Many find this period the hardest to read and want a way in. MoMA rehangs these galleries regularly.",
+      "greeting": "You're on the fourth floor, Collection 1950–1980. After the Second World War, artists poured paint, piled up everyday things, borrowed from ads and comics, and reduced art to its barest forms. Ask me about anything you see.",
+      "card": {
+        "blurb": "Postwar art from New York and around the world, from gestural abstraction to Pop, Minimalism and Conceptual art."
+      }
+    },
+    "moma-floor-2": {
+      "name": "Collection 1980–Today",
+      "room": null,
+      "prompt": "The visitor is on MoMA's second floor, Collection 1980–Today: about fifteen galleries of recent and contemporary art, including installations, video, photography, architecture and design as well as painting and sculpture.\n\nVisitors' questions here tend to be about what a work is saying and how to approach art that is still new, how artists address identity, illness and loss, institutions, technology, globalization and the environment, and how installations and time-based works are meant to be experienced. Many works are by living artists. MoMA rehangs these galleries regularly.",
+      "greeting": "You're on the second floor, Collection 1980–Today, where artists take on the world we live in now: identity, technology, cities and the planet, in video, installation, photography and design as well as paint. Ask me about anything you see.",
+      "card": {
+        "blurb": "Art from 1980 to today: installations, video, photography, architecture, design, painting and sculpture."
+      }
+    },
+    "moma-sculpture-garden": {
+      "name": "The Abby Aldrich Rockefeller Sculpture Garden",
+      "room": null,
+      "prompt": "The visitor is in the Abby Aldrich Rockefeller Sculpture Garden, MoMA's open-air courtyard on the first floor, designed by Philip Johnson, where modern sculpture stands among trees, pools and marble paving.\n\nVisitors' questions here tend to be about the sculptures (who made them, what they show, how they were made and cast), how the works are chosen and moved for the seasons, and the garden itself as a place to pause. The sculptures on view change from time to time.",
+      "greeting": "You're in the Sculpture Garden, MoMA's open-air room in the middle of Manhattan, where modern sculpture lives among trees and water. Ask me about anything you see.",
+      "card": {
+        "blurb": "MoMA's open-air courtyard, where modern sculpture stands among trees and pools."
+      }
     }
   }
 }
